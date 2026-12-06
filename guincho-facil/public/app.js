@@ -1,4 +1,6 @@
 'use strict';
+// estilo do bloco de pagamento (fica aqui para não precisar mexer no app.html publicado)
+(() => { const st = document.createElement('style'); st.textContent = '.pag{margin-top:12px;padding-top:12px;border-top:1px solid var(--gf-line)}.pag .acoes{margin-top:8px}'; document.head.appendChild(st); })();
 // GF · Guincho Fácil — app (PWA). Toda escrita relevante passa por funções do
 // banco (rpc gf_*), que validam papel, estado e dados. A tela só orienta.
 const { STATUS, ETAPAS, ATIVOS, PROXIMO, ACAO_PRESTADOR, CONDICAO, VEICULO, EQUIPAMENTOS, CAPACIDADE, APROVACAO, OCORRENCIA,
