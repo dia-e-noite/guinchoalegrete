@@ -4,6 +4,7 @@
 // $aact_hmlg_ usa o sandbox do Asaas; as outras, produção. O app nunca vê a chave.
 // O cartão é digitado na página segura do Asaas (invoiceUrl); o GF não guarda dados de cartão.
 // Ações: ambiente (admin), status (cliente, guincheiro do pedido ou admin), criar e cancelar (cliente).
+// A função confere o login ela mesma (auth.getUser), por isso é publicada com verify_jwt desligado.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const ORIGENS = ['https://appdoguincheiro.com', 'https://www.appdoguincheiro.com', 'http://localhost:5173', 'http://localhost:4173'];
@@ -45,7 +46,7 @@ async function asaas(caminho: string, init: RequestInit = {}) {
   return json;
 }
 
-export function cpfCnpjValido(d: string): boolean {
+function cpfCnpjValido(d: string): boolean {
   if (/^(\d)\1+$/.test(d)) return false;
   if (d.length === 11) {
     const c = (n: number) => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
