@@ -723,7 +723,8 @@ test('pagamento: cliente paga no Pix pelo app e vê confirmação', async () => 
   await page.fill('#em', 'c@teste.dev'); await page.fill('#se', 'segredo123'); await page.locator('#btL').click();
   await page.locator('#v').waitFor();
   // desligado: nenhum botão de pagar
-  await page.goto(base + '/app#pedido/' + p.id);
+  await page.evaluate(() => { window.GF_CONFIG.pagamentoApp = false; });
+  await page.evaluate(id => { location.hash = '#pedido/' + id; }, p.id);
   await page.locator('.prop').waitFor();
   assert.equal(await page.locator('[data-pagar]').count(), 0, 'sem pagamento pelo app enquanto desligado');
   await page.evaluate(() => { window.GF_CONFIG.pagamentoApp = true; });

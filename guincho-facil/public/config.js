@@ -7,7 +7,7 @@ window.GF_CONFIG = {
   whatsappSuporte: '5555997118847',
   // Pagamento Pix/cartão pelo app (Asaas). Ligar (true) só depois de cadastrar ASAAS_API_KEY
   // nos segredos do Supabase e publicar a função gf-pagamento.
-  pagamentoApp: false,
+  pagamentoApp: true,
   // Chave do Google Maps (Maps Embed API), restrita ao domínio appdoguincheiro.com no Google Cloud.
   // Vazia: o app usa o mapa aberto (OpenStreetMap) e o botão "Ver rota no Google Maps".
   googleMapsKey: ''
