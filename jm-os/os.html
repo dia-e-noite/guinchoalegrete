@@ -236,6 +236,64 @@ tfoot td{font-weight:700;border-top:1px solid var(--line2);border-bottom:0}
 .profile h2{font-size:26px;margin:0;line-height:1.1}
 .tagadm{display:inline-flex;gap:6px;align-items:center;font-size:13px;background:var(--card2);border-radius:6px;padding:3px 9px;margin-top:6px}
 
+/* ===== Dashboard estilo painel de desempenho ===== */
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 26px 22px;margin-bottom:18px;color:#fff;background:linear-gradient(130deg,#3B5573 0%,#24354A 55%,#171C23 100%);box-shadow:0 14px 40px rgba(23,28,35,.28)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero::before{width:420px;height:420px;right:-140px;bottom:-250px;border:60px solid rgba(255,255,255,.06)}
+.hero::after{width:220px;height:220px;right:40px;top:-120px;background:rgba(192,200,208,.10)}
+.hero>*{position:relative;z-index:1}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.hero .tag svg.i{width:16px;height:16px}
+.hero h1{font-size:34px;line-height:1.1;margin:16px 0 6px;font-weight:800;letter-spacing:-.5px}
+.hero p{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:16px}
+.hero .range{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.hero .range svg.i{width:17px;height:17px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(255,255,255,.12);border-radius:16px;padding:5px;margin-top:20px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:12px 6px;border-radius:12px;font-weight:600;font-size:15.5px;color:rgba(255,255,255,.85)}
+.seg button[aria-pressed="true"]{background:#fff;color:#24354A;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;min-width:0;position:relative;overflow:hidden}
+.kp .h{display:flex;align-items:center;gap:12px}
+.kp .h .tile{width:46px;height:46px;border-radius:12px}
+.kp .h .tile svg.i{width:22px;height:22px}
+.kp .h b{font-size:13.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kp .big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-top:16px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp .big small{font-size:18px;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:8px}
+.kp .sub{color:var(--dim);font-size:14px;margin-top:6px}
+.kp .chipsr{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.kp .chipsr span{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--muted)}
+.kp .chipsr b{color:var(--fg)}
+.kp .chipsr i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.kp.dark{background:linear-gradient(150deg,#26364A 0%,#171C23 70%);border-color:#2E3845;color:#fff}
+.kp.dark::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(192,200,208,.22),transparent 70%)}
+.kp.dark .h b{color:rgba(255,255,255,.85)}
+.kp.dark .h .tile{background:linear-gradient(130deg,#C0C8D0,#5D7591);color:#171C23}
+.kp.dark .badge{margin-left:auto;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.kp.dark .rows{border-top:1px solid rgba(255,255,255,.14);margin-top:16px;padding-top:12px}
+.kp.dark .rows div{display:flex;justify-content:space-between;padding:5px 0;color:rgba(255,255,255,.78);font-size:15.5px}
+.kp.dark .rows b{color:#fff;font-variant-numeric:tabular-nums}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--dim);font-size:11px;font-family:var(--f)}
+.chart .gl{stroke:var(--line);stroke-dasharray:3 4}
+.chart .bar{fill:var(--acc-ink);opacity:.9}
+.chart .bar:hover{opacity:1}
+.chart .ln{fill:none;stroke:var(--ok);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--card);stroke:var(--ok);stroke-width:2}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.hbars{display:grid;gap:14px}
+.hbars .r1{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px}
+.hbars .r1 span{color:var(--dim);font-size:13.5px}
+.hbars .trk{height:9px;border-radius:99px;background:var(--card2);overflow:hidden}
+.hbars .trk i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5D7591,var(--acc-ink))}
+.box-h .ttl{display:flex;align-items:center;gap:12px}
+.box-h .ttl .tile{width:46px;height:46px;border-radius:12px}
+.box-h .ttl h2{font-size:19px}
+.box-h .ttl p{margin:2px 0 0;color:var(--dim);font-size:14px}
+@media(max-width:700px){.kgrid{grid-template-columns:1fr}.hero h1{font-size:28px}.kp .big{font-size:34px}}
+
 @media(min-width:1000px){
   .side{transform:none;top:0;width:260px;transition:none}
   .drawer-scrim{display:none}
@@ -304,6 +362,8 @@ const P={
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
  file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
  dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+ pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
  bars:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',
  money:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.4-1.3 2.2-3 2.2-1.5 0-2.7-.6-3.2-1.7M12 6v1.5M12 16.5V18"/>',
  trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
@@ -394,7 +454,7 @@ const nfLiq=n=>numIn(n.valorBruto)-numIn(n.retencoes);
 
 /* ================= Estado de tela ================= */
 const S={view:"servicos",sub:"dash",mes:mesAtual(),busca:"",fStatus:"",fTipo:"",fMot:"",selecionar:false,sel:new Set(),
-  loteBusca:"",loteHist:false,loteSt:"",nfBusca:"",nfPeriodo:"",nfSt:"",aciBusca:"",aciModo:"cards",aciAba:"ativos",consMot:"",relMes:mesAtual(),cadBusca:"",menu:false,notif:false};
+  loteBusca:"",loteHist:false,loteSt:"",nfBusca:"",nfPeriodo:"",nfSt:"",aciBusca:"",aciModo:"cards",dashPer:"7",aciAba:"ativos",consMot:"",relMes:mesAtual(),cadBusca:"",menu:false,notif:false};
 let MODAL=null;
 
 function toast(t,msg,kind){const el=$("#toast");el.innerHTML=`<b>${esc(t)}</b>${msg?esc(msg):""}`;el.className="toast"+(kind==="bad"?" bad":"");el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,3600);}
@@ -448,17 +508,60 @@ function itemServ(s){
 }
 
 /* ================= Dashboard geral ================= */
+const addDias=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const saudacao=()=>{const h=new Date().getHours();return h<5?"Boa noite":h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";};
+function grafDia(dias,porDia){
+  const n=dias.length,cel=window.innerWidth<600,W=cel?380:640,H=cel?240:230,L=cel?52:58,R=cel?22:30,T=12,B=30,cw=(W-L-R)/n;
+  const vals=dias.map(d=>porDia[d].v),qts=dias.map(d=>porDia[d].n);
+  const mv=Math.max(1,...vals),mq=Math.max(1,...qts);
+  const y=v=>T+(H-T-B)*(1-v/mv),yq=q=>T+(H-T-B)*(1-q/mq);
+  const grid=[0,.25,.5,.75,1].map(f=>{const yy=T+(H-T-B)*(1-f);return`<line class="gl" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${brl(mv*f).replace(/,\d\d$/,"")}</text><text x="${W-R+8}" y="${yy+4}">${Math.round(mq*f*10)/10}</text>`;}).join("");
+  const bw=Math.max(4,Math.min(34,cw*.55));
+  const bars=dias.map((d,i)=>{const x=L+cw*i+(cw-bw)/2,yy=y(vals[i]);return`<rect class="bar" x="${x}" y="${yy}" width="${bw}" height="${Math.max(0,H-B-yy)}" rx="${Math.min(6,bw/3)}"><title>${d.slice(8,10)}/${d.slice(5,7)} · Ganhos ${brl(vals[i])} · ${qts[i]} atendimento(s)</title></rect>`;}).join("");
+  const pts=dias.map((d,i)=>[L+cw*i+cw/2,yq(qts[i])]);
+  const line=n>1?`<polyline class="ln" points="${pts.map(p=>p.join(",")).join(" ")}"/>`:"";
+  const dots=pts.map(([x,yy],i)=>`<circle class="pt" cx="${x}" cy="${yy}" r="${n>15?2.5:3.5}"><title>${qts[i]} atendimento(s)</title></circle>`).join("");
+  const passo=n>15?(cel?7:5):(cel&&n>5?2:1);
+  const lbl=dias.map((d,i)=>i%passo===0||i===n-1?`<text x="${L+cw*i+cw/2}" y="${H-8}" text-anchor="middle">${d.slice(8,10)}/${d.slice(5,7)}</text>`:"").join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ganhos e atendimentos por dia">${grid}${bars}${line}${dots}${lbl}</svg>`;
+}
 function vDashboard(){
-  const h=hoje(),ym=mesAtual(),mes=servMes(ym).filter(valido);
-  const ativos=D.acionamentos.filter(a=>a.status==="PENDENTE"||a.status==="EM_ANDAMENTO");
-  const fat=mes.reduce((a,s)=>a+numIn(s.valor),0),luc=fat-mes.reduce((a,s)=>a+custo(s),0);
+  const h=hoje(),ym=mesAtual();
+  const nDias=S.dashPer==="hoje"?1:S.dashPer==="30"?30:7,ini=addDias(h,-(nDias-1));
+  const per=D.servicos.filter(s=>{const d=(s.dataHora||"").slice(0,10);return valido(s)&&d>=ini&&d<=h;});
+  const ganhos=per.reduce((a,s)=>a+numIn(s.valor),0),luc=ganhos-per.reduce((a,s)=>a+custo(s),0);
+  const ticket=per.length?ganhos/per.length:0,porDiaMed=per.length/nDias;
+  const tipos=new Set(per.map(s=>s.tipo).filter(Boolean)),clis=new Set(per.map(cliNome));
+  const maior=per.reduce((m,s)=>numIn(s.valor)>numIn(m&&m.valor)?s:m,null);
   const receber=D.servicos.filter(s=>valido(s)&&!s.pago&&numIn(s.valor)).reduce((a,s)=>a+numIn(s.valor),0);
-  const hojeN=D.servicos.filter(s=>valido(s)&&(s.dataHora||"").slice(0,10)===h).length;
+  const dias=[];for(let i=0;i<nDias;i++)dias.push(addDias(ini,i));
+  const porDia=Object.fromEntries(dias.map(d=>[d,{v:0,n:0}]));per.forEach(s=>{const g=porDia[(s.dataHora||"").slice(0,10)];if(g){g.v+=numIn(s.valor);g.n++;}});
+  const porTipo=Object.entries(per.reduce((m,s)=>{const k=TIPOS[s.tipo]||"Outros";m[k]=m[k]||{n:0,v:0};m[k].n++;m[k].v+=numIn(s.valor);return m;},{})).sort((a,b)=>b[1].v-a[1].v);
+  const porCli=topRank(per,cliNome);
+  const hbars=(rows,tot)=>`<div class="hbars">${rows.map(([k,g])=>`<div><div class="r1"><b>${esc(k)}</b><b class="num">${brl(g.v)}</b></div><div class="trk"><i style="width:${tot?Math.max(3,g.v/tot*100):3}%"></i></div><div class="r1" style="margin:6px 0 0"><span>${g.n} atendimento(s)</span><span>${tot?Math.round(g.v/tot*100):0}%</span></div></div>`).join("")}</div>`;
+  const ativos=D.acionamentos.filter(a=>a.status==="PENDENTE"||a.status==="EM_ANDAMENTO");
   const nfs=D.notas.filter(n=>n.status==="PENDENTE").sort((a,b)=>(a.vencimento||"9").localeCompare(b.vencimento||"9")).slice(0,5);
   const ult=[...D.servicos].sort((a,b)=>(b.dataHora||"").localeCompare(a.dataHora||"")).slice(0,5);
-  return ph("Dashboard","Resumo da operação · "+nomeMes(ym))
+  const nome=String(D.empresa.responsavel||D.empresa.nome||"JM").trim();
+  const head=(ic,t,p,extra)=>`<div class="box-h"><div class="ttl"><div class="tile t-acc">${I(ic)}</div><div><h2>${t}</h2><p>${p}</p></div></div><div class="grow"></div>${extra||""}</div>`;
+  return `<section class="hero"><span class="tag">${I("pulse")}Desempenho da empresa</span>
+     <h1>${saudacao()}, ${esc(nome)}!</h1><p>Acompanhe os atendimentos de toda a equipe.</p>
+     <span class="range">${I("cal")}${nDias===1?fmtD(h):fmtD(ini)+" a "+fmtD(h)}</span>
+     <div class="seg" role="group" aria-label="Período">${[["hoje","Hoje"],["7","7 dias"],["30","30 dias"]].map(([k,l])=>`<button data-act="per-${k}" aria-pressed="${S.dashPer===k}">${l}</button>`).join("")}</div></section>`
    +`<div class="ph-actions"><button class="btn primary" data-act="novo-aci">${I("plus")}Novo Acionamento</button><button class="btn" data-act="novo-serv">${I("plus")}Novo Serviço</button></div>`
-   +`<div class="cards">${stat("Acionamentos ativos",ativos.length,"t-warn","radio")}${stat("Serviços hoje",hojeN,"t-acc","truck")}${stat("Faturamento do mês",brl(fat),"t-ok","trend",`<div class="s">Lucro ${brl(luc)}</div>`)}${stat("A receber",brl(receber),"t-info","wallet")}</div>`
+   +`<div class="kgrid"><div class="kp dark"><div class="h"><div class="tile">${I("money")}</div><b>${per.length} atendimento${per.length===1?"":"s"}</b><span class="badge">Ganhos</span></div>
+       <div class="big">${brl(ganhos)}</div>
+       <div class="rows"><div><span>Ticket médio</span><b>${brl(ticket)}</b></div><div><span>Atendimentos por dia</span><b>${(Math.round(porDiaMed*10)/10).toLocaleString("pt-BR")}</b></div><div><span>Lucro do período</span><b>${brl(luc)}</b></div></div></div>
+     <div class="kp"><div class="h"><div class="tile t-info">${I("truck")}</div><b>Atendimentos</b></div>
+       <div class="big">${per.length}<small>no período</small></div>
+       <div class="chipsr"><span><i style="background:var(--info)"></i><b>${tipos.size}</b> tipos de serviço</span><span><i style="background:var(--vio)"></i><b>${clis.size}</b> clientes</span><span><i style="background:var(--warn)"></i><b>${ativos.length}</b> acionamentos ativos</span></div></div>
+     <div class="kp"><div class="h"><div class="tile t-warn">${I("trend")}</div><b>Maior atendimento</b></div>
+       <div class="big">${brl(maior?maior.valor:0)}</div><div class="sub">${maior?esc(cliNome(maior))+" · "+fmtD(maior.dataHora):"Nenhum atendimento no período"}</div></div>
+     <div class="kp"><div class="h"><div class="tile t-ok">${I("wallet")}</div><b>A receber</b></div>
+       <div class="big">${brl(receber)}</div><div class="sub">Todos os serviços ainda não recebidos</div></div></div>`
+   +`<section class="box">${head("pulse","Ganhos por dia","Valor e quantidade dos atendimentos",`<div class="legend"><span><i style="background:var(--acc-ink)"></i>Ganhos</span><span><i style="background:var(--ok)"></i>Atendimentos</span></div>`)}<div class="box-b">${grafDia(dias,porDia)}</div></section>`
+   +`<div class="grid2"><section class="box">${head("layers","Ganhos por serviço","Valor dos atendimentos no período")}<div class="box-b">${porTipo.length?hbars(porTipo,ganhos):empty("layers","","Nenhum atendimento no período.")}</div></section>
+     <section class="box">${head("users","Atendimentos por cliente",clis.size+" cliente(s) atendido(s) no período")}<div class="box-b">${porCli.length?hbars(porCli,ganhos):empty("users","","Nenhum atendimento no período.")}</div></section></div><div style="height:16px"></div>`
    +`<div class="grid2"><section class="box"><div class="box-h"><h2>${I("radio")}Acionamentos ativos</h2><div class="grow"></div><button class="btn sm ghost" data-go="acionamentos">Ver →</button></div><div class="box-b">${ativos.length?`<div class="list">${ativos.map(itemAci).join("")}</div>`:empty("radio","","Nenhum acionamento ativo")}</div></section>
      <section class="box"><div class="box-h"><h2>${I("money")}Notas a vencer</h2><div class="grow"></div><button class="btn sm ghost" data-go="servicos:notas">Ver →</button></div><div class="box-b">${nfs.length?`<div class="rank">${nfs.map(n=>`<div data-open-nf="${n.id}" style="cursor:pointer"><span class="pos">NF</span><div class="grow"><b>${esc(n.numero)} · ${esc(cliNome(n))}</b><span>Vence ${fmtD(n.vencimento)}${n.vencimento&&n.vencimento<h?" · vencida":""}</span></div><b class="num">${brl(nfLiq(n))}</b></div>`).join("")}</div>`:empty("money","","Nenhuma nota pendente")}</div></section></div><div style="height:16px"></div>`
    +`<section class="box"><div class="box-h"><h2>${I("truck")}Últimos serviços</h2><div class="grow"></div><button class="btn sm ghost" data-go="servicos:lista">Ver todos →</button></div><div class="box-b">${ult.length?`<div class="list">${ult.map(itemServ).join("")}</div>`:empty("truck","Nenhum serviço ainda","Toque em Novo Serviço para registrar o primeiro.")}</div></section>`;
@@ -1170,6 +1273,7 @@ document.addEventListener("click",async e=>{
   else if(a==="notif"){S.notif=!S.notif;renderNotif();}
   else if(a==="tema"){const n=tema()==="dark"?"light":"dark";try{localStorage.setItem(CHAVE_TEMA,n);}catch(_){}aplicarTema(n);render();}
   else if(a==="refresh"){carregar();render();if(chaveSite()){buscarSols(true);sincronizar(true);}else toast("Atualizado","Dados recarregados.");}
+  else if(a&&a.startsWith("per-")){S.dashPer=a.slice(4);render();}
   else if(a==="sync-agora")sincronizar(true);
   else if(a==="ajuda")toast("Como usar","Abra um Acionamento quando o chamado chega. Ao concluir, gere o Serviço. No fim do mês, feche os Lotes por cliente e registre as Notas Fiscais.");
   else if(a==="novo-serv")formServ(null);
