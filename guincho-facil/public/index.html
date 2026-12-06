@@ -132,6 +132,7 @@ section h2{font-size:clamp(32px,4.6vw,56px);line-height:1.02;margin:14px 0 16px}
 .custos div:last-child{border:0}
 .custos span{color:var(--gf-muted)}.custos b{font-weight:700;text-align:right}
 /* faixa profissionais */
+.novo-ret{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--gf-brand-blue);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
 .prof{background:#fff;position:relative;overflow:hidden}
 .duas{display:grid;gap:40px;align-items:center}@media (min-width:900px){.duas{grid-template-columns:1.1fr .9fr}.duas .vitrine{justify-self:end}}
 .barras{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:14px}
@@ -296,16 +297,16 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 
 <section class="prof" id="profissionais" aria-labelledby="t3">
   <div class="wrap duas" style="position:relative"><div>
-    <span class="eyebrow">Para motoristas</span>
+    <span class="eyebrow">Para motoristas</span> <span class="novo-ret">Novo: Anunciar retorno</span>
     <h2 id="t3">Seu retorno vazio pode virar <em>frete.</em></h2>
     <p class="sub">O GF conecta quem está na estrada a quem precisa de transporte no mesmo caminho. Divulgue sua rota e veja o que cabe nela.</p>
     <ul class="barras">
-      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando e com que equipamento.</span></li>
-      <li>Receba pedidos de frete avulso<span>O GF lista os pedidos na sua rota e quantos km cada um desvia.</span></li>
+      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando, com que equipamento e até quantos km aceita desviar.</span></li>
+      <li>Veja o que está no caminho<span>Na aba No caminho, o GF lista os pedidos dentro do seu desvio. Na aba Propostas, acompanha o que você mandou.</span></li>
       <li>Rode mais, perca menos km<span>Você decide o preço e aceita só o que quiser. Acerto direto com o cliente.</span></li>
     </ul>
     <p class="ex">“Saio de Santa Maria para Alegrete hoje às 14h. Plataforma livre.”</p>
-    <div class="acts" style="margin-top:26px"><a class="btn" href="/app">Divulgar minha rota</a></div>
+    <div class="acts" style="margin-top:26px"><a class="btn" href="/app#rotas/nova">Anunciar meu retorno</a></div>
   </div>
   <aside class="vitrine" aria-label="Exemplo de como o GF mostra um pedido no caminho de volta">
       <div class="cab"><span>Seu retorno hoje · 14h</span><span class="exemplo">Exemplo</span></div>

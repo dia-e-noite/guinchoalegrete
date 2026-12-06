@@ -59,6 +59,8 @@ const ehGuincho = () => S.perfil?.tipo === 'guincheiro';
 const aprovado = () => S.perfil?.aprovacao === 'aprovado';
 const cidadeOk = c => !!GF_CIDADES[c];
 const kmTxt = n => n == null ? '' : `~${n} km`;
+// quanto o guincheiro aceita sair da rota do retorno para pegar um pedido
+const DESVIOS = [10, 20, 30, 50, 80, 100, 150], DESVIO_PADRAO = 50;
 const CONVITE = 'https://wa.me/?text=' + encodeURIComponent('Fala, colega! Tô usando o GF – Guincho Fácil: anuncia a volta e pega frete no caminho, repassa serviço e recebe na hora. Já tá funcionando, te cadastra: https://appdoguincheiro.com/app');
 // valor em destaque sem centavos quando redondo: R$ 380 / R$ 380,50
 const reais = v => v == null ? '' : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -87,6 +89,7 @@ function perguntar({ titulo: t, texto = '', campo = null, ok: okTxt = 'Confirmar
   });
 }
 function mapaRota(origem, destino) {
+  if (mapaGoogle(origem, destino)) return;
   const A = GF_CIDADES[origem], B = GF_CIDADES[destino];
   if (!A || !B) return;
   const desenha = () => {
@@ -106,6 +109,95 @@ function mapaRota(origem, destino) {
   const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   s.onload = desenha; s.onerror = () => { const el = document.getElementById('mapa'); if (el) el.remove(); };
   document.head.appendChild(s);
+}
+// ───────────────────────── pagamento pelo app (Asaas: Pix e cartão) ─────────────────────────
+// Liga quando GF_CONFIG.pagamentoApp = true (depois de cadastrar ASAAS_API_KEY nos segredos do Supabase).
+// Quem fala com o Asaas é a função gf-pagamento; o app só lê gf_pagamentos e chama a função.
+const PAGAVEL = ['aceito', 'a_caminho', 'no_local', 'em_transporte', 'concluido'];
+async function chamaPagamento(body) {
+  const { data, error } = await sb.functions.invoke('gf-pagamento', { body });
+  if (!error) return data;
+  let msg = 'Não foi possível falar com o pagamento agora.', status = error.context?.status;
+  try { msg = (await error.context.json()).error || msg; } catch { /* resposta sem JSON */ }
+  throw Object.assign(new Error(msg), { code: 'P0001', status });
+}
+async function blocoPagamento(p, papel) {
+  const ligado = !!(window.GF_CONFIG && GF_CONFIG.pagamentoApp);
+  if (!PAGAVEL.includes(p.status) || !(Number(p.valor_combinado) > 0)) return '';
+  let pag = null;
+  try { pag = ok(await sb.from('gf_pagamentos').select('status,metodo,valor,invoice_url,pago_em').eq('pedido_id', p.id).maybeSingle()); }
+  catch { pag = null; } // tabela ainda não publicada: segue como pagamento direto
+  if (pag?.status === 'pago') return `<div class="pag"><span class="tag vd">Pago pelo app · ${pag.metodo === 'pix' ? 'Pix' : 'cartão'}</span>
+    <span style="color:var(--cinza);font-size:14px"> ${brl(pag.valor)} em ${dataHora(pag.pago_em)}</span></div>`;
+  if (papel === 'prestador') return pag?.status === 'pendente'
+    ? '<div class="pag"><span class="tag am">Cliente com cobrança aberta no app</span></div>' : '';
+  if (pag?.status === 'estornado') return '<div class="pag"><span class="tag vm">Pagamento estornado</span> <span style="color:var(--cinza);font-size:14px">Fale com o suporte.</span></div>';
+  if (!ligado) return '';
+  if (pag?.status === 'pendente') return `<div class="pag" id="pagBloco"><b>Cobrança aberta: ${brl(pag.valor)} no ${pag.metodo === 'pix' ? 'Pix' : 'cartão'}</b>
+    <div class="acoes"><button class="btn full" id="btPagVer">${pag.metodo === 'pix' ? 'Ver Pix copia e cola' : 'Pagar com cartão'}</button>
+    <button class="btn fant full" id="btPagTroca">Trocar para ${pag.metodo === 'pix' ? 'cartão' : 'Pix'}</button>
+    <button class="btn fant full" id="btPagCanc">Cancelar cobrança</button></div></div>`;
+  return `<div class="pag" id="pagBloco"><b>Pagar pelo app</b>
+    <p style="color:var(--cinza);font-size:14px;margin:4px 0 10px">Pix ou cartão, com recibo. Se preferir, combine o pagamento direto com o guincheiro.</p>
+    <div class="acoes"><button class="btn full" data-pagar="pix">Pagar ${brl(p.valor_combinado)} no Pix</button>
+    <button class="btn fant full" data-pagar="cartao">Pagar no cartão</button></div></div>`;
+}
+function mostraCobranca(r) {
+  if (r.status === 'pago') { toast('Pagamento confirmado.'); return rota(); }
+  if (r.metodo === 'cartao' && r.invoice_url) {
+    const w = window.open(r.invoice_url, '_blank', 'noopener');
+    if (!w) location.href = r.invoice_url; // navegador bloqueou a janela
+    return;
+  }
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h2 style="font-size:26px">Pix de ${brl(r.valor)}</h2>
+    ${r.pix?.imagem ? `<img alt="QR Code do Pix" src="data:image/png;base64,${esc(r.pix.imagem)}" style="width:220px;height:220px;display:block;margin:0 auto">` : ''}
+    <label for="pixCC">Pix copia e cola</label><textarea id="pixCC" readonly rows="4">${esc(r.pix?.copia_cola || '')}</textarea>
+    <p style="color:var(--cinza);font-size:14px">Pague no app do seu banco. Depois de pagar, feche esta janela: a confirmação aparece no pedido.</p>
+    <div class="acoes"><button class="btn" type="button" id="btCopiaPix">Copiar código</button><button class="btn fant" value="ok">Fechar</button></div></form>`;
+  d.onclose = () => rota(true);
+  d.returnValue = ''; d.showModal();
+  $('#btCopiaPix').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#pixCC').value); toast('Código copiado.'); }
+    catch { $('#pixCC').select(); toast('Selecione e copie o código.'); }
+  };
+}
+function ligaPagamento(p) {
+  const criar = async (bt, metodo) => comBotao(bt, async () => {
+    try { mostraCobranca(await chamaPagamento({ acao: 'criar', pedido_id: p.id, metodo })); rota(true); }
+    catch (er) {
+      if (er.status !== 422) return falha(er);
+      const doc = await perguntar({ titulo: 'CPF ou CNPJ de quem paga', texto: 'Pedido só no primeiro pagamento, para emitir a cobrança no Asaas. O GF não guarda esse número.',
+        campo: { label: 'CPF ou CNPJ', obrigatorio: true }, ok: 'Continuar' });
+      if (!doc) return;
+      try { mostraCobranca(await chamaPagamento({ acao: 'criar', pedido_id: p.id, metodo, cpf_cnpj: doc })); rota(true); }
+      catch (er2) { falha(er2); }
+    }
+  });
+  V.querySelectorAll('[data-pagar]').forEach(b => b.onclick = () => criar(b, b.dataset.pagar));
+  if ($('#btPagVer')) $('#btPagVer').onclick = e => comBotao(e.currentTarget, async () => {
+    try { mostraCobranca(await chamaPagamento({ acao: 'status', pedido_id: p.id })); } catch (er) { falha(er); }
+  });
+  if ($('#btPagTroca')) $('#btPagTroca').onclick = e => {
+    const atual = $('#btPagVer').textContent.includes('Pix') ? 'pix' : 'cartao';
+    criar(e.currentTarget, atual === 'pix' ? 'cartao' : 'pix');
+  };
+  if ($('#btPagCanc')) $('#btPagCanc').onclick = async e => {
+    if (!await perguntar({ titulo: 'Cancelar a cobrança?', texto: 'Você pode gerar outra depois ou pagar direto ao guincheiro.', ok: 'Cancelar cobrança', perigo: true })) return;
+    comBotao(e.currentTarget, async () => {
+      try { await chamaPagamento({ acao: 'cancelar', pedido_id: p.id }); toast('Cobrança cancelada.'); rota(); } catch (er) { falha(er); }
+    });
+  };
+}
+// mapa do pedido: Google Maps (com a chave pública restrita ao domínio) ou, sem chave, o mapa aberto
+function mapaGoogle(origem, destino) {
+  const k = window.GF_CONFIG && GF_CONFIG.googleMapsKey;
+  const el = document.getElementById('mapa');
+  if (!k || !el) return false;
+  const q = c => encodeURIComponent(c + ', RS, Brasil');
+  el.innerHTML = `<iframe title="Rota de ${esc(origem)} até ${esc(destino)} no Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+    style="border:0;width:100%;height:100%;border-radius:inherit" src="https://www.google.com/maps/embed/v1/directions?key=${encodeURIComponent(k)}&origin=${q(origem)}&destination=${q(destino)}&mode=driving&language=pt-BR&region=BR"></iframe>`;
+  return true;
 }
 // atualização automática enquanto a tela está aberta e ninguém está digitando
 function aoVivo(segundos = 30) {
@@ -490,7 +582,7 @@ async function inicioGuincheiro() {
     sb.from('gf_propostas').select('id', { count: 'exact', head: true }).eq('guincheiro_id', S.user.id).eq('status', 'enviada'),
     sb.from('gf_pedidos').select('id,origem,destino,veiculo,status,valor_combinado,nota,concluido_em').eq('prestador_id', S.user.id)
       .or(`status.in.(${ATIVOS.join(',')}),concluido_em.gte.${inicioMes.toISOString()}`).order('atualizado_em', { ascending: false }).limit(200),
-    sb.from('gf_retornos').select('id,origem,destino,saida').eq('guincheiro_id', S.user.id).eq('status', 'ativo')
+    sb.from('gf_retornos').select('id,origem,destino,saida,desvio_km').eq('guincheiro_id', S.user.id).eq('status', 'ativo')
       .gte('saida', new Date(Date.now() - 864e5).toISOString()).order('saida').limit(5),
     numerosRede()]);
   const meus = ok(meusR), rotas = ok(retR); ok(propsR);
@@ -500,8 +592,7 @@ async function inicioGuincheiro() {
   const perto = abertos.filter(p => p.dist != null && p.dist <= Number(S.raio)).sort((a, b) => a.dist - b.dist);
   const destaque = perto[0];
   const rotaAtual = rotas[0];
-  const naRota = rotaAtual ? abertos.map(p => ({ ...p, desvio: GF_GEO.desvio(rotaAtual.origem, rotaAtual.destino, p.origem, p.destino) }))
-    .filter(p => p.desvio != null && p.desvio <= 120).sort((a, b) => a.desvio - b.desvio) : [];
+  const naRota = rotaAtual ? naRotaDe(rotaAtual, abertos) : [];
   const etapa = st => ETAPAS.indexOf(st); // aceito 1 … em_transporte 4
   V.innerHTML = `${blocoInstalar()}
     <label class="disp ${S.perfil.disponivel ? 'on' : ''}"><span><b>${S.perfil.disponivel ? 'Disponível para serviços' : 'Indisponível'}</b>
@@ -519,7 +610,7 @@ async function inicioGuincheiro() {
         <div class="etapas">${[1, 2, 3, 4].map(i => `<i class="${i <= etapa(p.status) ? 'f' : ''}"></i>`).join('')}</div>
         <button class="btn full grande" data-av="${p.id}" data-st="${PROXIMO[p.status]}">${ACAO_PRESTADOR[p.status]}</button>
         ${['a_caminho', 'no_local'].includes(p.status) ? `<a class="btn fant full" style="margin-top:8px" href="#vistoria/nova/${p.id}">Vistoria do veículo</a>` : ''}</div>`).join('')}
-    ${rotaAtual ? `<div class="sec-l"><h3 class="sec-t">No meu caminho</h3><a href="#rota/${rotaAtual.id}">${esc(rotaAtual.origem)} › ${esc(rotaAtual.destino)} · ${dataHora(rotaAtual.saida)}</a></div>
+    ${rotaAtual ? `<div class="sec-l"><h3 class="sec-t">No meu caminho</h3><a href="#rota/${rotaAtual.id}">${esc(rotaAtual.origem)} › ${esc(rotaAtual.destino)} · ${dataHora(rotaAtual.saida)} · desvio até ${rotaAtual.desvio_km ?? DESVIO_PADRAO} km</a></div>
       ${naRota.length ? naRota.slice(0, 4).map(p => `<a class="linha-ped" href="#pedido/${p.id}"><span><b>${esc(p.origem)} › ${esc(p.destino)}</b>
         <small>${esc(p.veiculo)} · ${p.desvio <= 5 ? 'no caminho' : '+' + p.desvio + ' km'}</small></span><em>${p.valor_oferecido ? reais(p.valor_oferecido) : 'a combinar'}</em></a>`).join('')
         : '<div class="vazio">Nenhum pedido na sua rota ainda. Ela fica ativa: quando aparecer um, você recebe aviso.</div>'}`
@@ -573,12 +664,12 @@ async function telaRotas() {
   if (!aprovado()) { V.innerHTML = blocoProgresso(); return; }
   const [minhas, rede] = await Promise.all([
     sb.from('gf_retornos').select('*').eq('guincheiro_id', S.user.id).order('saida', { ascending: false }).limit(50),
-    sb.from('gf_retornos').select('id,origem,destino,saida,equipamento,sentido,vagas,g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade)')
+    sb.from('gf_retornos').select('id,origem,destino,saida,equipamento,sentido,vagas,desvio_km,g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade)')
       .neq('guincheiro_id', S.user.id).eq('status', 'ativo').gte('saida', new Date(Date.now() - 864e5).toISOString()).order('saida').limit(50)]);
   const m = ok(minhas), r = ok(rede);
   const card = (x, meu) => `<a class="item ${x.status === 'ativo' || !meu ? 'quente' : ''}" href="#rota/${x.id}">
     ${trajeto(x.origem, x.destino)}
-    <div class="meta">${dataHora(x.saida)} · ${esc(x.equipamento)} · ${x.vagas} vaga${x.vagas > 1 ? 's' : ''}${!meu && x.g ? ' · ' + esc(x.g.nome) : ''}</div>
+    <div class="meta">${dataHora(x.saida)} · ${esc(x.equipamento)} · ${x.vagas} vaga${x.vagas > 1 ? 's' : ''} · desvia até ${x.desvio_km ?? DESVIO_PADRAO} km${!meu && x.g ? ' · ' + esc(x.g.nome) : ''}</div>
     <div class="tags"><span class="tag ${x.sentido === 'retorno' ? 'am' : ''}">${x.sentido === 'retorno' ? 'Retorno' : 'Ida'}</span>
       ${meu ? `<span class="tag">${x.status === 'ativo' ? 'Ativa' : 'Encerrada'}</span>` : ''}</div></a>`;
   V.innerHTML = `${abasParceiros('rotas')}<a class="btn full" href="#rotas/nova">Anunciar rota ou vaga no caminhão</a>
@@ -621,6 +712,9 @@ function telaNovaRota() {
       <div><label for="rq">Equipamento livre</label><select id="rq" name="equipamento">${EQUIPAMENTOS.map(e => `<option ${S.perfil.equipamento === e ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
       <div><label for="rv">Vagas</label><input id="rv" name="vagas" type="number" min="1" max="12" value="1" required></div>
     </div>
+    <label for="rk">Aceito desviar até</label>
+    <select id="rk" name="desvio_km">${DESVIOS.map(k => `<option value="${k}" ${k === DESVIO_PADRAO ? 'selected' : ''}>${k} km da rota</option>`).join('')}</select>
+    <p style="color:var(--cinza);font-size:14px;margin:6px 0 0">Quanto você topa sair do caminho para pegar um serviço. O GF só mostra os pedidos dentro desse desvio.</p>
     <label for="rb">Observação (opcional)</label><textarea id="rb" name="obs" maxlength="500" placeholder="Ex.: plataforma livre, aceito até 2 veículos leves"></textarea>
     <button class="btn full" style="margin-top:16px">Anunciar e ver pedidos na rota</button>
   </form>`;
@@ -630,34 +724,40 @@ function telaNovaRota() {
     if (d.origem === d.destino) return toast('Origem e destino precisam ser diferentes.', true);
     const vagas = parseInt(d.vagas, 10); if (!(vagas >= 1 && vagas <= 12)) return toast('Vagas entre 1 e 12.', true);
     if (!d.saida) return toast('Informe a saída.', true);
+    const desvio = parseInt(d.desvio_km, 10); if (!DESVIOS.includes(desvio)) return toast('Escolha quanto aceita desviar.', true);
     comBotao(e.target.querySelector('button'), async () => {
       try {
         const r = ok(await sb.from('gf_retornos').insert({ guincheiro_id: S.user.id, sentido: d.sentido, origem: d.origem, destino: d.destino,
-          saida: new Date(d.saida).toISOString(), equipamento: d.equipamento, vagas, obs: d.obs.trim() || null }).select('id').single());
-        toast('Rota anunciada.'); location.hash = 'rota/' + r.id;
+          saida: new Date(d.saida).toISOString(), equipamento: d.equipamento, vagas, desvio_km: desvio, obs: d.obs.trim() || null }).select('id').single());
+        toast('Retorno anunciado.'); S.abaRota = 'caminho'; location.hash = 'rota/' + r.id;
       } catch (er) { falha(er, 'Não foi possível anunciar a rota.'); }
     });
   };
 }
+// pedidos abertos que cabem no desvio aceito do retorno (do menor para o maior desvio)
+function naRotaDe(r, pedidos) {
+  const lim = r.desvio_km ?? DESVIO_PADRAO;
+  return pedidos.map(p => ({ ...p, desvio: GF_GEO.desvio(r.origem, r.destino, p.origem, p.destino) }))
+    .filter(p => p.desvio != null && p.desvio <= lim).sort((a, b) => a.desvio - b.desvio);
+}
+const ABAS_ROTA = [['retorno', 'Retorno'], ['caminho', 'No caminho'], ['propostas', 'Propostas']];
 async function telaRota(id) {
   const r = ok(await sb.from('gf_retornos').select('*, g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade,empresa)').eq('id', id).maybeSingle());
   if (!r) { V.innerHTML = '<div class="vazio"><h2>Rota não encontrada</h2><a href="#rotas">Voltar</a></div>'; return; }
   titulo(r.origem + ' › ' + r.destino);
   const meu = r.guincheiro_id === S.user.id;
-  const lista = (await pedidosAbertos()).map(p => ({ ...p, desvio: GF_GEO.desvio(r.origem, r.destino, p.origem, p.destino) }))
-    .filter(p => p.desvio != null && p.desvio <= 120).sort((a, b) => a.desvio - b.desvio);
-  V.innerHTML = `<div class="item quente">${trajeto(r.origem, r.destino)}
+  const lim = r.desvio_km ?? DESVIO_PADRAO;
+  const resumo = `<div class="item quente">${trajeto(r.origem, r.destino)}
     <div class="meta">${r.sentido === 'retorno' ? 'Retorno' : 'Ida'} · ${dataHora(r.saida)} · ${esc(r.equipamento)} · ${r.vagas} vaga(s) · ${kmTxt(GF_GEO.km(r.origem, r.destino))}</div>
+    <div class="meta">Aceita desviar até <b>${lim} km</b> da rota</div>
     ${!meu && r.g ? `<div class="meta">${esc(r.g.nome)}${r.g.empresa ? ' · ' + esc(r.g.empresa) : ''} · ${esc(r.g.cidade)}</div>` : ''}
-    ${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ''}</div>
-    ${meu ? `<h3 class="sec-t">Pedidos que cabem na rota (${lista.length})</h3>
-      ${lista.length ? lista.map(p => cardPedidoAberto(p, `desvio ~${p.desvio} km`)).join('') : '<div class="vazio">Nenhum pedido aberto nessa rota agora.<br>Deixe a rota ativa: novos pedidos aparecem aqui.</div>'}
-      <div class="acoes"><button class="btn fant full" id="btEnc">${r.status === 'ativo' ? 'Encerrar rota' : 'Reativar rota'}</button>
-      <button class="btn perigo full" id="btDel">Excluir rota</button></div>` : `${r.status === 'ativo' ? `<div class="acoes"><button class="btn full" id="btMandar">Mandar veículo nessa vaga</button>
+    ${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ''}</div>`;
+
+  if (!meu) {
+    V.innerHTML = resumo + (r.status === 'ativo' ? `<div class="acoes"><button class="btn full" id="btMandar">Mandar veículo nessa vaga</button>
       <button class="btn zap full" id="btZapParc">Chamar ${esc((r.g?.nome || 'colega').split(' ')[0])} no WhatsApp</button></div>
       <p style="color:var(--cinza);font-size:14px">“Mandar veículo” abre um repasse já com a rota preenchida. O colega recebe o aviso e manda a proposta; o valor e a entrega vocês combinam pelo WhatsApp.</p>`
-      : '<div class="vazio">Esta vaga foi encerrada.</div>'}`}`;
-  if (!meu) {
+      : '<div class="vazio">Esta vaga foi encerrada.</div>');
     if (r.status !== 'ativo') return;
     $('#btMandar').onclick = () => {
       S.prefill = { origem: r.origem, destino: r.destino, data: r.saida.slice(0, 10),
@@ -667,14 +767,50 @@ async function telaRota(id) {
     };
     return botaoParceiro('vaga', r.id, `Vi sua vaga ${r.origem} › ${r.destino} (saída ${dataHora(r.saida)}) e tenho um veículo para mandar.`);
   }
+
+  // meu retorno: abas Retorno / No caminho / Propostas
+  const aba = ABAS_ROTA.some(([v]) => v === S.abaRota) ? S.abaRota : 'retorno';
+  const [abertos, propsR] = await Promise.all([pedidosAbertos(),
+    sb.from('gf_propostas').select('id,valor,status,atualizado_em,p:gf_pedidos(id,origem,destino,veiculo,status)')
+      .eq('guincheiro_id', S.user.id).gte('atualizado_em', new Date(new Date(r.criado_em).getTime() - 864e5).toISOString())
+      .order('atualizado_em', { ascending: false }).limit(100)]);
+  const lista = naRotaDe(r, abertos);
+  const props = ok(propsR).filter(x => x.p && GF_GEO.desvio(r.origem, r.destino, x.p.origem, x.p.destino) <= lim);
+  const nomes = { retorno: 'Retorno', caminho: `No caminho (${lista.length})`, propostas: `Propostas (${props.length})` };
+  let html = chips('abaRota', ABAS_ROTA.map(([v]) => [v, nomes[v]]), aba);
+  if (aba === 'retorno') {
+    html += resumo + `<label for="rkEd">Aceito desviar até</label>
+      <select id="rkEd">${DESVIOS.map(k => `<option value="${k}" ${k === lim ? 'selected' : ''}>${k} km da rota</option>`).join('')}</select>
+      <div class="acoes"><button class="btn fant full" id="btEnc">${r.status === 'ativo' ? 'Encerrar retorno' : 'Reativar retorno'}</button>
+      <button class="btn perigo full" id="btDel">Excluir retorno</button></div>`;
+  } else if (aba === 'caminho') {
+    html += `<p style="color:var(--cinza);font-size:15px;margin-top:0">Pedidos abertos até ${lim} km fora da sua rota, do menor desvio para o maior. Atualiza sozinho.</p>`
+      + (lista.length ? lista.map(p => cardPedidoAberto(p, p.desvio <= 5 ? 'no caminho' : `desvio ~${p.desvio} km`)).join('')
+        : `<div class="vazio">Nenhum pedido aberto até ${lim} km da rota agora.<br>Deixe o retorno ativo: novos pedidos aparecem aqui${lim < 100 ? ', ou aumente o desvio na aba Retorno' : ''}.</div>`);
+  } else {
+    const rot = { enviada: 'Aguardando o cliente', aceita: 'Aceita', recusada: 'Não escolhida', cancelada: 'Retirada' };
+    html += `<p style="color:var(--cinza);font-size:15px;margin-top:0">Propostas que você mandou para pedidos nesta rota.</p>`
+      + (props.length ? props.map(x => `<a class="item ${x.status === 'aceita' ? 'quente' : ''}" href="#pedido/${x.p.id}">
+        ${trajeto(x.p.origem, x.p.destino)}<div class="meta">${esc(x.p.veiculo)} · ${brl(x.valor)} · ${dataHora(x.atualizado_em)}</div>
+        <div class="tags"><span class="tag ${x.status === 'aceita' ? 'vd' : x.status === 'recusada' ? 'vm' : ''}">${rot[x.status] || esc(x.status)}</span></div></a>`).join('')
+        : '<div class="vazio">Nenhuma proposta ainda. Abra um pedido em “No caminho” e mande seu valor.</div>');
+  }
+  V.innerHTML = html;
+  ligaChips('abaRota', v => { S.abaRota = v; rota(); });
   aoVivo();
+  if (aba !== 'retorno') return;
+  $('#rkEd').onchange = async e => {
+    const el = e.currentTarget, v = parseInt(el.value, 10);
+    try { ok(await sb.from('gf_retornos').update({ desvio_km: v }).eq('id', id)); toast(`Desvio de até ${v} km salvo.`); rota(true); }
+    catch (er) { el.value = String(lim); falha(er); }
+  };
   $('#btEnc').onclick = e => comBotao(e.currentTarget, async () => {
-    try { ok(await sb.from('gf_retornos').update({ status: r.status === 'ativo' ? 'encerrado' : 'ativo' }).eq('id', id)); toast('Rota atualizada.'); rota(); }
+    try { ok(await sb.from('gf_retornos').update({ status: r.status === 'ativo' ? 'encerrado' : 'ativo' }).eq('id', id)); toast('Retorno atualizado.'); rota(); }
     catch (er) { falha(er); }
   });
   $('#btDel').onclick = async () => {
-    if (!await perguntar({ titulo: 'Excluir esta rota?', ok: 'Excluir', perigo: true })) return;
-    try { ok(await sb.from('gf_retornos').delete().eq('id', id)); toast('Rota excluída.'); location.hash = 'rotas'; }
+    if (!await perguntar({ titulo: 'Excluir este retorno?', ok: 'Excluir', perigo: true })) return;
+    try { ok(await sb.from('gf_retornos').delete().eq('id', id)); toast('Retorno excluído.'); location.hash = 'rotas'; }
     catch (er) { falha(er); }
   };
 }
@@ -986,7 +1122,8 @@ async function telaPedido(id) {
       html += `<h3 class="sec-t">Seu guincheiro</h3><div class="prop"><div class="valor">${brl(p.valor_combinado)}</div>
         <div><b>${esc(p.prestador?.nome || '')}</b>${p.prestador?.empresa ? ' · ' + esc(p.prestador.empresa) : ''}</div>
         <div style="color:var(--cinza);font-size:15px">${esc(p.prestador?.cidade || '')} · ${esc(p.prestador?.equipamento || '')}</div>
-        <p style="color:var(--cinza);font-size:14px;margin:8px 0 0">Valor combinado na proposta (registrado). O pagamento é feito direto ao guincheiro; o GF não processa pagamentos.</p>
+        <p style="color:var(--cinza);font-size:14px;margin:8px 0 0">Valor combinado na proposta (registrado).${p.pagamento_status === 'processado' ? '' : ' Pague pelo app ou direto ao guincheiro.'}</p>
+        ${await blocoPagamento(p, 'cliente')}
         ${p.status !== 'concluido' ? await botaoContato(p, 'cliente') : ''}</div>`;
       if (p.status === 'em_transporte') html += '<button class="btn full" style="margin-top:14px" id="btReceb">Recebi o veículo</button>';
     }
@@ -1005,7 +1142,8 @@ async function telaPedido(id) {
   } else if (papel === 'prestador') {
     html += await blocoAcompanhamento(p, 'prestador');
     html += await blocoVistoria(p, 'prestador');
-    html += `<div class="prop"><div class="valor">${brl(p.valor_combinado)}</div><div style="color:var(--cinza);font-size:15px">Valor combinado (registrado). Pagamento direto com o cliente.</div>
+    html += `<div class="prop"><div class="valor">${brl(p.valor_combinado)}</div><div style="color:var(--cinza);font-size:15px">Valor combinado (registrado).${p.pagamento_status === 'processado' ? '' : ' Pagamento pelo app ou direto com o cliente.'}</div>
+      ${await blocoPagamento(p, 'prestador')}
       ${p.status !== 'concluido' ? await botaoContato(p, 'prestador') : ''}</div>
       ${PROXIMO[p.status] ? `<button class="btn full" style="margin-top:14px;min-height:64px;font-size:20px" id="btAv">${ACAO_PRESTADOR[p.status]}</button>` : ''}
       ${['aceito', 'a_caminho'].includes(p.status) ? '<button class="btn perigo full" style="margin-top:12px" id="btDesist">Não vou conseguir atender</button>' : ''}`;
@@ -1039,7 +1177,7 @@ async function telaPedido(id) {
   if (!decodeURIComponent(location.hash).includes(id)) return; // a pessoa já foi para outra tela enquanto carregava
   V.innerHTML = html;
   mapaRota(p.origem, p.destino);
-  ligaAcompanhamento(p); ligaChat(p); ligaCusto(p);
+  ligaAcompanhamento(p); ligaChat(p); ligaCusto(p); ligaPagamento(p);
 
   if (['aberto', ...ATIVOS].includes(p.status)) aoVivo();
 
