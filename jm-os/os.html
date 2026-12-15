@@ -123,6 +123,7 @@ main{max-width:1400px;margin:auto;padding:20px 18px calc(100px + var(--safe-b))}
 .mini .l{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 
+.ia-res{border:1px solid var(--line);border-radius:12px;padding:12px 14px;line-height:1.5}.ia-res ul{margin:6px 0 10px;padding-left:18px}.ia-res li{margin:4px 0}.ia-res .pill{margin-right:4px}.busy{opacity:.6;pointer-events:none}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;min-width:0}
 .box-h{display:flex;align-items:center;gap:10px;padding:18px 22px 6px;flex-wrap:wrap}
 .box-h h2{margin:0;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
@@ -399,7 +400,8 @@ const P={
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  up:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
- tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+ tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ spark:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'
 };
 const I=(k,cls)=>`<svg class="i ${cls||""}" viewBox="0 0 24 24" aria-hidden="true">${P[k]||""}</svg>`;
 
@@ -544,11 +546,24 @@ function vDashboard(){
   const ult=[...D.servicos].sort((a,b)=>(b.dataHora||"").localeCompare(a.dataHora||"")).slice(0,5);
   const nome=String(D.empresa.responsavel||D.empresa.nome||"JM").trim();
   const head=(ic,t,p,extra)=>`<div class="box-h"><div class="ttl"><div class="tile t-acc">${I(ic)}</div><div><h2>${t}</h2><p>${p}</p></div></div><div class="grow"></div>${extra||""}</div>`;
+  const r2=v=>Math.round(v*100)/100,iniAnt=addDias(ini,-nDias),fimAnt=addDias(ini,-1);
+  const ant=D.servicos.filter(s=>{const d=(s.dataHora||"").slice(0,10);return valido(s)&&d>=iniAnt&&d<=fimAnt;});
+  IA_DADOS={hoje:fmtD(h),periodo:nDias===1?"hoje ("+fmtD(h)+")":"últimos "+nDias+" dias ("+fmtD(ini)+" a "+fmtD(h)+")",
+    atendimentos:per.length,ganhos:r2(ganhos),lucro:r2(luc),ticketMedio:r2(ticket),
+    periodoAnterior:{datas:fmtD(iniAnt)+" a "+fmtD(fimAnt),atendimentos:ant.length,ganhos:r2(ant.reduce((a,s)=>a+numIn(s.valor),0))},
+    porTipo:porTipo.map(([k,g])=>({tipo:k,atendimentos:g.n,valor:r2(g.v)})),porCliente:porCli.map(([k,g])=>({cliente:k,atendimentos:g.n,valor:r2(g.v)})),
+    maiorAtendimento:maior?{cliente:cliNome(maior),valor:numIn(maior.valor),data:fmtD(maior.dataHora)}:null,
+    servicosSemValorNoPeriodo:per.filter(s=>!numIn(s.valor)).length,
+    aReceberTotal:r2(receber),servicosNaoRecebidos:D.servicos.filter(s=>valido(s)&&!s.pago&&numIn(s.valor)).length,
+    acionamentosEmAberto:ativos.slice(0,8).map(a=>({status:(ST_ACI[a.status]||[a.status])[0],servico:TIPOS[a.tipo]||a.tipo||"",cliente:cliNome(a),aberto:fmtDH((a.criadoEm||"").slice(0,16))})),
+    notasPendentes:nfs.map(n=>({numero:n.numero,cliente:cliNome(n),valor:r2(nfLiq(n)),vencimento:fmtD(n.vencimento),vencida:!!(n.vencimento&&n.vencimento<h)}))};
+  setTimeout(()=>iaResumo(false),400);
   return `<section class="hero"><span class="tag">${I("pulse")}Desempenho da empresa</span>
      <h1>${saudacao()}, ${esc(nome)}!</h1><p>Acompanhe os atendimentos de toda a equipe.</p>
      <span class="range">${I("cal")}${nDias===1?fmtD(h):fmtD(ini)+" a "+fmtD(h)}</span>
      <div class="seg" role="group" aria-label="Período">${[["hoje","Hoje"],["7","7 dias"],["30","30 dias"]].map(([k,l])=>`<button data-act="per-${k}" aria-pressed="${S.dashPer===k}">${l}</button>`).join("")}</div></section>`
    +`<div class="ph-actions"><button class="btn primary" data-act="novo-aci">${I("plus")}Novo Acionamento</button><button class="btn" data-act="novo-serv">${I("plus")}Novo Serviço</button></div>`
+   +`<section class="box">${head("spark",nDias===1?"Resumo do dia":"Resumo do período","Escrito pela IA com os números da tela",`<button class="btn sm ghost" data-act="ia-resumo" aria-label="Escrever o resumo de novo">${I("sync")}</button>`)}<div class="box-b" id="ia-resumo">${htmlResumoIa()}</div></section>`
    +`<div class="kgrid"><div class="kp dark"><div class="h"><div class="tile">${I("money")}</div><b>${per.length} atendimento${per.length===1?"":"s"}</b><span class="badge">Ganhos</span></div>
        <div class="big">${brl(ganhos)}</div>
        <div class="rows"><div><span>Ticket médio</span><b>${brl(ticket)}</b></div><div><span>Atendimentos por dia</span><b>${(Math.round(porDiaMed*10)/10).toLocaleString("pt-BR")}</b></div><div><span>Lucro do período</span><b>${brl(luc)}</b></div></div></div>
@@ -777,7 +792,7 @@ function formServ(id,base){
   MODAL={k:"serv",id:ex?id:null,acionamentoId:base&&base.acionamentoId};
   abrir(`<form id="form-serv" novalidate><div class="sheet-h"><div class="grow"><small>${ex?esc(o.numero):"NOVO"}</small><h2>${ex?"Editar Serviço":"Novo Serviço"}</h2></div><button type="button" class="ib" data-close aria-label="Fechar">${I("x")}</button></div>
   <div class="sheet-b"><div class="fg">
-   ${ex?"":btnPdf}<div class="sec">ATENDIMENTO</div>
+   ${ex?"":btnIaOs+btnPdf}<div class="sec">ATENDIMENTO</div>
    ${fi(o,"dataHora","Data e hora",1,'type="datetime-local"')}${fs("tipo","Tipo de serviço",opt(TIPOS,o.tipo))}
    <div class="f full"><label for="m-clienteId">Cliente / Assistência</label><div class="row" style="flex-wrap:nowrap"><select class="input" id="m-clienteId" name="clienteId">${cliOpts(o.clienteId)}</select><button type="button" class="btn sm" data-novo-cli style="min-height:48px">${I("plus")}</button></div></div>
    ${fi(o,"protocolo","Nº protocolo / sinistro")}${fi(o,"solicitante","Solicitante / segurado")}
@@ -818,7 +833,7 @@ function formAci(id,base){
   MODAL={k:"aci",id:ex?id:null,solId:base&&base.solId};
   abrir(`<form id="form-aci" novalidate><div class="sheet-h"><div class="grow"><small>${ex?esc(o.numero)+" · aberto "+fmtDH((o.criadoEm||"").slice(0,16)):"NOVO"}</small><h2>${ex?"Acionamento":"Novo Acionamento"}</h2></div><button type="button" class="ib" data-close aria-label="Fechar">${I("x")}</button></div>
   <div class="sheet-b"><div class="fg">
-   ${ex?"":btnPdf}
+   ${ex?"":btnIaOs+btnPdf}
    ${fs("clienteId","Assistência / Cliente",cliOpts(o.clienteId))}${fi(o,"protocolo","Protocolo")}
    ${fi(o,"solicitante","Nome do segurado / cliente")}${fi(o,"telefone","Telefone do segurado","",'inputmode="tel"')}
    ${fi(o,"veiculoModelo","Veículo (modelo)")}${fi(o,"veiculoPlaca","Placa","",'style="text-transform:uppercase" maxlength="8"')}
@@ -933,7 +948,7 @@ function formChk(id,servId){
    <div class="checks full">${itens.map((t,i)=>`<label class="check"><input type="checkbox" name="it_${i}" ${o.itens[t]?"checked":""}> ${esc(t)}</label>`).join("")}</div>
    <div class="f full"><label for="m-avarias">Avarias encontradas</label><textarea class="input" id="m-avarias" name="avarias" placeholder="Ex.: risco porta traseira esquerda, para-choque trincado">${esc(o.avarias||"")}</textarea></div>
    <div class="sec">FOTOS</div>
-   <div class="full"><div class="thumbs" id="thumbs"></div><label class="btn sm" style="position:relative;overflow:hidden">${I("cam")}Adicionar fotos<input type="file" accept="image/*" capture="environment" multiple id="fotos-in" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note">Até 8 fotos. Elas são reduzidas para economizar espaço.</p></div>
+   <div class="full"><div class="thumbs" id="thumbs"></div><label class="btn sm" style="position:relative;overflow:hidden">${I("cam")}Adicionar fotos<input type="file" accept="image/*" capture="environment" multiple id="fotos-in" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note">Até 8 fotos. Elas são reduzidas para economizar espaço.</p><button type="button" class="btn block" data-act="ia-chk" style="margin-top:8px">${I("spark")}<span data-ia-txt>Analisar fotos com IA</span></button><div id="ia-chk" style="margin-top:10px"></div></div>
    ${fi(o,"responsavel","Responsável pela vistoria")}${fi(o,"recebidoPor","Cliente / quem acompanhou")}
   </div></div>
   <div class="sheet-f">${ex?`<button type="button" class="btn danger" data-del="checklists:${id}">Excluir</button><button type="button" class="btn" data-print-c="${id}">${I("print")}</button>`:""}<button type="submit" class="btn primary">Salvar Checklist</button></div></form>`);
@@ -1218,18 +1233,123 @@ async function importarPdf(file,form){
   let linhas;try{linhas=await linhasPdf(file);}catch(e){toast("Não foi possível ler o PDF",e.message||"Arquivo protegido ou danificado.","bad");return;}
   if(!linhas.join("").trim()){toast("Este PDF é uma imagem (escaneado)","Não há texto para extrair. Preencha manualmente.","bad");return;}
   const d=extrairDados(linhas);
+  const preenchidos=preencherForm(form,d,"Importado do PDF: "+file.name);
+  if(preenchidos.length)toast(preenchidos.length+" campo(s) preenchido(s) pelo PDF",preenchidos.map(k=>NOMES_CAMPOS[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
+  else toast("Não encontrei os dados neste PDF","Tente o botão “Ler print ou PDF com IA”.","bad");
+}
+const NOMES_CAMPOS={protocolo:"protocolo",veiculoPlaca:"placa",veiculoModelo:"modelo",veiculoCor:"cor",solicitante:"segurado",telefone:"telefone",origem:"origem",destino:"destino",valor:"valor",km:"km",clienteId:"assistência",tipo:"tipo",dataHora:"data"};
+/* Preenche o formulário de serviço/acionamento com os dados lidos (PDF ou IA); cadastra a assistência nova. Devolve os campos preenchidos. */
+function preencherForm(form,d,rotulo){
   if(d.assistNova){const c={id:uid("cli_"),nome:d.assistNova,tipoPessoa:"JURIDICA"};D.clientes.push(c);salvar();d.clienteId=c.id;const sel=form.querySelector("[name=clienteId]");if(sel){const o=document.createElement("option");o.value=c.id;o.textContent=c.nome;sel.appendChild(o);}}
   const preenchidos=[];
   Object.entries(d).forEach(([k,v])=>{if(v===""||v==null||k==="obsTexto"||k==="assistNova")return;const el=form.querySelector(`[name="${k}"]`);if(!el)return;
     if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===v))return;
     el.value=typeof v==="number"?(k==="valor"?v.toFixed(2):String(v)).replace(".",","):v;preenchidos.push(k);});
-  const ob=form.querySelector("[name=observacoes],[name=obs]");if(ob&&!ob.value.includes(file.name))ob.value=(ob.value?ob.value+"\n":"")+(d.obsTexto?d.obsTexto+"\n":"")+"Importado do PDF: "+file.name;
+  const ob=form.querySelector("[name=observacoes],[name=obs]");if(ob&&!ob.value.includes(rotulo))ob.value=(ob.value?ob.value+"\n":"")+(d.obsTexto?d.obsTexto+"\n":"")+rotulo;
   if(typeof calc==="function")calc();
-  const nomes={protocolo:"protocolo",veiculoPlaca:"placa",veiculoModelo:"modelo",veiculoCor:"cor",solicitante:"segurado",telefone:"telefone",origem:"origem",destino:"destino",valor:"valor",km:"km",clienteId:"assistência",tipo:"tipo",dataHora:"data"};
-  if(preenchidos.length)toast(preenchidos.length+" campo(s) preenchido(s) pelo PDF",preenchidos.map(k=>nomes[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
-  else toast("Não encontrei os dados neste PDF","Me mande um exemplo desse modelo de PDF para eu ensinar o sistema a ler.","bad");
+  return preenchidos;
 }
 const btnPdf=`<div class="full" style="margin-bottom:14px"><label class="btn block" style="position:relative;overflow:hidden">${I("file")}Importar PDF da assistência<input type="file" accept="application/pdf,.pdf" data-pdf style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note" style="margin:6px 0 0">Os dados do PDF preenchem o formulário. Confira antes de salvar.</p></div>`;
+
+/* ================= IA (Vercel AI Gateway, pela função /api/ia) =================
+   A chave da IA fica só no servidor; o app manda a mesma chave secreta do Perfil. */
+async function ia(tarefa,dados){
+  const k=chaveSite();if(!k)throw new Error("Salve a chave secreta em Perfil → Conexão online para usar a IA.");
+  let r;try{r=await fetch("api/ia",{method:"POST",headers:{"Content-Type":"application/json","x-chave":k},body:JSON.stringify(Object.assign({tarefa},dados))});}
+  catch(_){throw new Error("Sem internet para falar com a IA.");}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||"Falha na IA ("+r.status+")");return j;
+}
+/* Foto -> JPEG reduzido (lado maior = max px) em data URL. */
+function imgParaJpeg(file,max,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",q));};img.onerror=()=>rej(new Error("Formato de imagem não suportado"));img.src=r.result;};r.onerror=rej;r.readAsDataURL(file);});}
+/* Páginas do PDF -> imagens (serve também para PDF escaneado). */
+async function paginasPdf(file,maxPag){
+  const lib=await carregarPdfJs(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let p=1;p<=Math.min(doc.numPages,maxPag);p++){const pg=await doc.getPage(p),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))});
+    const c=document.createElement("canvas");c.width=Math.round(v.width);c.height=Math.round(v.height);const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:ctx,viewport:v}).promise;out.push(c.toDataURL("image/jpeg",.8));}
+  return out;
+}
+/* Ler print/foto/PDF da OS com IA e preencher o formulário aberto. */
+async function lerOsIa(file,form,lbl){
+  if(!file||!form)return;
+  const pdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name);
+  if(!pdf&&!/^image\//.test(file.type)){toast("Escolha uma foto, print ou PDF","","bad");return;}
+  const sp=lbl&&lbl.querySelector("[data-ia-txt]"),old=sp&&sp.textContent;if(lbl)lbl.classList.add("busy");if(sp)sp.textContent="Lendo com IA…";
+  try{
+    let imagens=[],texto="";
+    if(pdf){try{texto=(await linhasPdf(file)).join("\n");}catch(_){}imagens=await paginasPdf(file,3);}
+    else imagens=[await imgParaJpeg(file,1600,.82)];
+    const {dados:x}=await ia("os",{imagens,texto,clientes:D.clientes.map(c=>c.nome).filter(Boolean),hoje:agora()});
+    const d={};["protocolo","solicitante","telefone","veiculoModelo","veiculoCor","origem","destino","dataHora","tipo"].forEach(k=>{if(x[k])d[k]=x[k];});
+    if(x.veiculoPlaca)d.veiculoPlaca=placaFmt(x.veiculoPlaca);if(x.valor)d.valor=+x.valor;if(x.km)d.km=+x.km;
+    if(x.assistencia){const n=norm(x.assistencia),cli=D.clientes.find(c=>c.nome&&norm(c.nome)===n)||D.clientes.find(c=>c.nome&&norm(c.nome).length>2&&(n.includes(norm(c.nome))||norm(c.nome).includes(n)));if(cli)d.clienteId=cli.id;else d.assistNova=x.assistencia;}
+    const obs=[x.observacoes];if(x.telefone&&!form.querySelector("[name=telefone]"))obs.push("Telefone do segurado: "+x.telefone);d.obsTexto=obs.filter(Boolean).join("\n");
+    const feitos=preencherForm(form,d,"Lido pela IA: "+file.name);
+    if(feitos.length)toast(feitos.length+" campo(s) preenchido(s) pela IA",feitos.map(k=>NOMES_CAMPOS[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
+    else toast("A IA não achou dados de OS nesse arquivo","Confira se a foto está nítida.","bad");
+  }catch(e){toast("A IA não conseguiu ler",e.message||"","bad");}
+  finally{if(lbl)lbl.classList.remove("busy");if(sp)sp.textContent=old;}
+}
+const btnIaOs=`<div class="full" style="margin-bottom:10px"><label class="btn primary block" style="position:relative;overflow:hidden">${I("spark")}<span data-ia-txt>Ler print ou PDF com IA</span><input type="file" accept="image/*,application/pdf,.pdf" data-ia-os style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note" style="margin:6px 0 0">Foto, print do viaNET/WhatsApp ou PDF (até escaneado). A IA preenche; confira antes de salvar.</p></div>`;
+
+/* --- Resumo do dia no dashboard (gera sozinho, guarda no aparelho) --- */
+let IA_DADOS=null;const IA_RES={rodando:false,erro:"",quando:0},IA_K="jm-ia-resumo";
+function iaCache(){try{return JSON.parse(localStorage.getItem(IA_K)||"{}");}catch(_){return{};}}
+function htmlResumoIa(){
+  if(!chaveSite())return`<p class="note" style="margin:0">Salve a chave secreta em Perfil → Conexão online para a IA escrever o resumo.</p>`;
+  const c=iaCache()[S.dashPer];
+  if(!c)return IA_RES.erro?`<p class="note" style="margin:0;color:var(--bad)">⚠ ${esc(IA_RES.erro)}</p>`:`<p class="note" style="margin:0">Escrevendo o resumo…</p>`;
+  const hr=new Date(c.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return`<p style="margin:0;line-height:1.6">${esc(c.texto)}</p><p class="note" style="margin:8px 0 0">${IA_RES.rodando?"Atualizando…":IA_RES.erro?"⚠ "+esc(IA_RES.erro):(c.dia===hoje()?"Escrito às "+hr:"Escrito em "+fmtD(c.dia)+" às "+hr)}</p>`;
+}
+function iaPintarResumo(){const el=$("#ia-resumo");if(el)el.innerHTML=htmlResumoIa();}
+async function iaResumo(forcar){
+  if(!IA_DADOS||IA_RES.rodando||!chaveSite()||S.view!=="dashboard")return;
+  if(!forcar&&document.visibilityState!=="visible")return;
+  const per=S.dashPer,dados=IA_DADOS,hh=hashStr(JSON.stringify(dados)),c=iaCache()[per];
+  if(!forcar){
+    if(c&&c.h===hh)return;                                            // nada mudou
+    if(c&&c.dia===hoje()&&Date.now()-c.em<30*60000)return;            // no máximo 1 vez a cada 30 min sozinho
+    if(IA_RES.erro&&Date.now()-IA_RES.quando<10*60000)return;         // deu erro há pouco: não insiste
+  }
+  IA_RES.rodando=true;IA_RES.erro="";iaPintarResumo();
+  try{const {texto}=await ia("resumo",{dados});const n=iaCache();n[per]={h:hh,texto,em:Date.now(),dia:hoje()};try{localStorage.setItem(IA_K,JSON.stringify(n));}catch(_){}}
+  catch(e){IA_RES.erro=e.message||"Falha na IA";IA_RES.quando=Date.now();if(forcar)toast("Resumo não foi escrito",IA_RES.erro,"bad");}
+  finally{IA_RES.rodando=false;iaPintarResumo();}
+}
+
+/* --- Checklist inteligente: a IA olha as fotos da vistoria --- */
+async function iaChecklist(btn){
+  const form=$("#form-chk");if(!form||!MODAL)return;
+  if(!(MODAL.fotos||[]).length){toast("Adicione fotos primeiro","A IA analisa as fotos do veículo.","bad");return;}
+  const o=lerForm(form),itens=D.checkItens||CHECK_ITENS,marc=[],nao=[];itens.forEach((t,i)=>(o["it_"+i]?marc:nao).push(t));
+  let col=null;
+  if(o.etapa==="ENTREGA"){const pl=placaFmt(o.veiculoPlaca);col=D.checklists.filter(c=>c.id!==MODAL.id&&c.etapa!=="ENTREGA"&&((o.servicoId&&c.servicoId===o.servicoId)||(pl&&placaFmt(c.veiculoPlaca)===pl))).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0]||null;}
+  const sp=btn.querySelector("[data-ia-txt]"),old=sp&&sp.textContent;btn.classList.add("busy");if(sp)sp.textContent="Analisando as fotos…";
+  try{
+    const {analise}=await ia("checklist",{etapa:o.etapa,veiculo:o.veiculoModelo,placa:o.veiculoPlaca,km:o.kmVeiculo,combustivel:o.combustivel,itensMarcados:marc,itensNaoMarcados:nao,avarias:o.avarias,fotos:MODAL.fotos,
+      avariasColeta:col?col.avarias||"":"",fotosColeta:col?(col.fotos||[]).filter(f=>/^data:image\//.test(f)).slice(0,4):[]});
+    if(MODAL&&MODAL.k==="chk"){MODAL.iaChk=analise;MODAL.iaCol=col&&col.numero;pintarIaChk();}
+  }catch(e){toast("A IA não conseguiu analisar",e.message||"","bad");}
+  finally{btn.classList.remove("busy");if(sp)sp.textContent=old;}
+}
+function pintarIaChk(){
+  const el=$("#ia-chk"),a=MODAL&&MODAL.iaChk;if(!el||!a)return;
+  const cor={leve:"p-info",media:"p-warn",grave:"p-bad"},nome={leve:"leve",media:"média",grave:"grave"};
+  const ul=arr=>`<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  el.innerHTML=`<div class="ia-res">${a.resumo?`<p style="margin:0 0 8px">${esc(a.resumo)}</p>`:""}`
+   +(a.avarias.length?`<b>Avarias vistas nas fotos</b><ul>${a.avarias.map(x=>`<li><span class="pill ${cor[x.gravidade]||"p-info"}">${nome[x.gravidade]||x.gravidade}</span>${esc([x.local,x.descricao].filter(Boolean).join(": "))}</li>`).join("")}</ul>`:`<p class="note" style="margin:0 0 8px">Nenhuma avaria visível nas fotos.</p>`)
+   +(a.itensFaltando.length?`<b>Itens para conferir</b>${ul(a.itensFaltando)}`:"")
+   +(a.alertas.length?`<b>Alertas</b>${ul(a.alertas)}`:"")
+   +(MODAL.iaCol?`<p class="note" style="margin:0 0 8px">Comparado com a coleta ${esc(MODAL.iaCol)}.</p>`:"")
+   +(a.avarias.length?`<button type="button" class="btn sm" data-act="ia-chk-add">${I("plus")}Copiar avarias para o checklist</button>`:"")+`</div>`;
+}
+function iaChkAdicionar(){
+  const a=MODAL&&MODAL.iaChk,ta=$("#m-avarias");if(!a||!ta)return;
+  const linhas=a.avarias.map(x=>[x.local,x.descricao].filter(Boolean).join(": ")+(x.gravidade&&x.gravidade!=="leve"?" ("+(x.gravidade==="media"?"média":x.gravidade)+")":"")).filter(l=>l&&!ta.value.includes(l));
+  if(!linhas.length){toast("As avarias já estão no checklist","");return;}
+  ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+linhas.join("\n");toast(linhas.length+" avaria(s) copiada(s)","Confira e salve o checklist.");
+}
 
 /* ================= Eventos ================= */
 document.addEventListener("click",async e=>{
@@ -1238,6 +1358,9 @@ document.addEventListener("click",async e=>{
   if(!t)return;
   const d=t.dataset;
   if(d.selid!==undefined)return;
+  if(d.act==="ia-resumo"){iaResumo(true);return;}
+  if(d.act==="ia-chk"){iaChecklist(t);return;}
+  if(d.act==="ia-chk-add"){iaChkAdicionar();return;}
   if(d.go){e.preventDefault();ir(d.go);return;}
   if(d.sub){S.sub=d.sub;S.selecionar=false;S.sel.clear();render();return;}
   if(t.hasAttribute("data-close")){fechar();return;}
@@ -1318,6 +1441,7 @@ document.addEventListener("change",async e=>{
   else if(id==="restore")restaurar(t);
   else if(t.hasAttribute("data-lote-cli")){formLote(null,null,v);}
   else if(t.hasAttribute("data-lote-sv"))loteTot();
+  else if(t.hasAttribute("data-ia-os")){const f=t.files&&t.files[0];t.value="";await lerOsIa(f,t.closest("form"),t.closest("label"));}
   else if(t.hasAttribute("data-pdf")){const f=t.files&&t.files[0];t.value="";await importarPdf(f,t.closest("form"));}
   else if(id==="fotos-in"){const fs=[...t.files].slice(0,8-(MODAL.fotos||[]).length);for(const f of fs){try{MODAL.fotos.push(await reduzir(f));}catch(_){toast("Não foi possível ler a foto","","bad");}}thumbs();t.value="";}
   else if(id==="m-clienteId"&&t.closest("#form-nf")){}
