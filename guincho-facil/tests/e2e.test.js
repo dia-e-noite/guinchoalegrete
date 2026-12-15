@@ -80,6 +80,40 @@ function backend() {
       if (dono) rows = rows.filter(x => dono === `eq.${x.guincheiro_id}` || (dono.startsWith('neq.') && dono !== `neq.${x.guincheiro_id}`));
       return json(route, 200, objeto ? rows[0] || null : rows);
     }
+    // financeiro: gf_os, gf_contas e gf_bancos, com os gatilhos de pago_em espelhados
+    if (['/rest/v1/gf_os', '/rest/v1/gf_contas', '/rest/v1/gf_bancos'].includes(url.pathname)) {
+      const nome = url.pathname.replace('/rest/v1/', '');
+      const tab = (db[nome] ||= []);
+      const hoje = new Date().toISOString().slice(0, 10);
+      const pago = x => { if (x.status === 'pago') x.pago_em ||= hoje; else x.pago_em = null; };
+      if (m === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': `*/${tab.length}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' } });
+      const idF = url.searchParams.get('id'), ehId = x => !idF || idF === `eq.${x.id}`;
+      if (m === 'POST') {
+        const x = { ...(Array.isArray(corpo) ? corpo[0] : corpo), id: { gf_os: 'o', gf_contas: 'c', gf_bancos: 'b' }[nome] + (tab.length + 1),
+          guincheiro_id: UID, criado_em: new Date().toISOString() };
+        if (nome === 'gf_os') { x.numero = tab.length + 1; x.pedido_id = x.pedido_id ?? null; }
+        if (nome !== 'gf_bancos') pago(x);
+        tab.push(x); return json(route, 201, objeto ? { id: x.id } : [{ id: x.id }]);
+      }
+      if (m === 'PATCH') {
+        const alvo = tab.filter(ehId);
+        alvo.forEach(x => { Object.assign(x, corpo); if (nome !== 'gf_bancos') pago(x); });
+        return json(route, 200, objeto ? alvo[0] || null : alvo);
+      }
+      if (m === 'DELETE') { db[nome] = tab.filter(x => !ehId(x)); return json(route, 200, []); }
+      const st = url.searchParams.get('status');
+      let rows = tab.filter(ehId);
+      if (st && st.startsWith('eq.')) rows = rows.filter(x => x.status === st.slice(3));
+      return json(route, 200, objeto ? rows[0] || null : rows);
+    }
+    if (url.pathname === '/rest/v1/rpc/gf_saldos') {
+      return json(route, 200, (db.gf_bancos || []).filter(b => b.ativo).map(b => {
+        const ent = (db.gf_os || []).filter(x => x.banco_id === b.id && x.status === 'pago' && x.pago_em >= b.data_inicial).reduce((t, x) => t + Number(x.valor), 0);
+        const sai = (db.gf_contas || []).filter(x => x.banco_id === b.id && x.status === 'pago' && x.pago_em >= b.data_inicial).reduce((t, x) => t + Number(x.valor), 0);
+        return { banco_id: b.id, nome: b.nome, tipo: b.tipo, saldo: Number(b.saldo_inicial) + ent - sai, entradas: ent, saidas: sai };
+      }));
+    }
+    if (url.pathname === '/rest/v1/rpc/gf_gerar_contas_mes') { db.gerarMes = corpo.p_mes; return json(route, 200, 0); }
     if (url.pathname === '/rest/v1/rpc/gf_atualizar_status') { const p = db.pedidos.find(x => x.id === corpo.p_pedido); if (p) p.status = corpo.p_status; return json(route, 200, null); }
     if (url.pathname.startsWith('/storage/v1/object/sign/gf-vistorias')) {
       if (m === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' },
@@ -282,7 +316,8 @@ test('app guincheiro: validação de placa e cadastro em análise', async () => 
   await page.locator('.aviso.am').waitFor();
   assert.match(await page.locator('.aviso.am').innerText(), /Em análise/);
   assert.match(await page.locator('.barra-prog').getAttribute('aria-label'), /80%/);
-  assert.equal(await page.locator('#nav a').count(), 5);
+  assert.equal(await page.locator('#nav a').count(), 6);
+  assert.equal(await page.locator('#nav a[data-r=financeiro]').count(), 1, 'Caixa na navegação do guincheiro');
   await foto(page, '8-guincheiro-analise');
   await page.locator('#nav a[data-r=buscar]').click();
   await page.locator('.aviso.am').waitFor();
@@ -513,5 +548,65 @@ test('app: erro do servidor mostra tela de erro com "Tentar de novo"', async () 
   api.db.falharPedidos = false;
   await page.locator('#btRetry').click();
   await page.locator('.resumo').waitFor();
+  await ctx.close();
+});
+
+test('app guincheiro: caixa soma o saldo, lança conta e marca como paga', async () => {
+  const api = backend(); const { ctx, page, erros } = await abrir(api);
+  const mes = new Date().toISOString().slice(0, 8), hoje = new Date().toISOString().slice(0, 10);
+  api.db.perfil = { id: UID, tipo: 'guincheiro', nome: 'João Guincho', cidade: 'Alegrete', whatsapp: '55999990002', equipamento: 'Plataforma',
+    raio_km: 150, placa: 'ABC1D23', aprovacao: 'aprovado', disponivel: true, is_admin: false, criado_em: new Date().toISOString() };
+  api.db.gf_bancos = [{ id: 'b1', guincheiro_id: UID, nome: 'Sicredi', tipo: 'banco', saldo_inicial: 1000, data_inicial: '2025-01-01', ativo: true }];
+  const osBase = { guincheiro_id: UID, veiculo: null, placa: null, motorista: null, obs: null, pedido_id: null,
+    custo_pedagio: 0, custo_outros: 0, comissao: 0, km: null };
+  api.db.gf_os = [
+    { ...osBase, id: 'o1', numero: 1, cliente: 'Allianz', origem: 'Alegrete', destino: 'Santa Maria', valor: 800, status: 'pago',
+      data: mes + '04', pago_em: mes + '04', vencimento: null, forma: 'pix', pagador_tipo: 'seguradora', banco_id: 'b1', custo_diesel: 200 },
+    { ...osBase, id: 'o2', numero: 2, cliente: 'Particular', origem: 'Alegrete', destino: 'Rosário', valor: 300, status: 'a_receber',
+      data: mes + '06', pago_em: null, vencimento: mes + '20', forma: 'faturado', pagador_tipo: 'particular', banco_id: null, custo_diesel: 0 }];
+  api.db.gf_contas = [{ id: 'c1', guincheiro_id: UID, descricao: 'Diesel do mês', categoria: 'combustivel', fornecedor: 'Posto', valor: 500,
+    vencimento: mes + '10', status: 'pago', pago_em: mes + '10', recorrente: false, forma: 'pix', banco_id: 'b1', obs: null }];
+
+  await page.goto(base + '/app');
+  await page.fill('#em', 'g@teste.dev'); await page.fill('#se', 'segredo123'); await page.locator('#btL').click();
+  await page.locator('#nav a[data-r=financeiro]').click();
+  await page.locator('[data-chips=cx]').waitFor();
+
+  // saldo = 1000 inicial + 800 recebido - 500 pago; o mês fechou em 800 - 500 = 300
+  const resumo = (await page.locator('#v').innerText()).replace(/\s+/g, ' ');
+  assert.match(resumo, /R\$ 1\.300,00/, 'saldo somado pelo banco');
+  assert.match(resumo, /R\$ 800,00 entrou/, 'entrou no mês');
+  assert.match(resumo, /R\$ 500,00 saiu/, 'saiu no mês');
+  assert.match(resumo, /R\$ 300,00 ainda a receber/, 'a receber');
+  assert.match(resumo, /81,8% margem/, 'margem do mês: (1100 - 200) / 1100');
+  await foto(page, '12-caixa-resumo');
+
+  // lançar uma conta a pagar
+  await page.locator('[data-chips=cx] button[data-v=contas]').click();
+  await page.locator('a[href="#financeiro/contas/nova"]').click();
+  await page.locator('#fC').waitFor();
+  await page.fill('#cd', 'Parcela do caminhão');
+  await page.fill('#cv', '1.200,50');
+  await page.selectOption('#cc', 'caminhao');
+  await page.check('#cr');
+  await page.locator('#fC button').click();
+  await page.waitForFunction(() => /#financeiro\/contas\/c/.test(location.hash));
+  const nova = api.db.gf_contas.find(c => c.descricao === 'Parcela do caminhão');
+  assert.ok(nova, 'conta gravada no banco');
+  assert.equal(nova.valor, 1200.5, 'valor digitado com vírgula vira número');
+  assert.equal(nova.categoria, 'caminhao');
+  assert.equal(nova.recorrente, true);
+  assert.equal(nova.status, 'a_pagar');
+  assert.ok(!nova.pago_em, 'conta a pagar não tem data de pagamento');
+
+  // marcar como paga: a tela só muda o status, a data quem põe é o banco
+  await page.locator('#btPg').click();
+  await page.waitForFunction(() => /paga/i.test(document.querySelector('#toast').textContent));
+  assert.equal(nova.status, 'pago');
+  assert.equal(nova.pago_em, hoje, 'data de pagamento preenchida pelo banco');
+  assert.ok(!api.db.chamadas.some(c => c.startsWith('POST /rest/v1/rpc/gf_gerar_contas_mes')), 'não repete contas fixas sem pedir');
+
+  assert.deepEqual(erros, []);
+  assert.equal(await semRolagemLateral(page), true);
   await ctx.close();
 });

@@ -1133,6 +1133,7 @@ const opcoes = (mapa, atual) => Object.entries(mapa).map(([v, t]) =>
 const soma = (lista, f) => lista.reduce((s, x) => s + Number(f(x) || 0), 0);
 const custoOs = o => Number(o.custo_diesel || 0) + Number(o.custo_pedagio || 0) + Number(o.custo_outros || 0) + Number(o.comissao || 0);
 const venceu = d => !!d && d < hojeISO();
+const pct = n => Number.isFinite(n) ? (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '–';
 // campo de dinheiro: aceita "1.234,56", "1234.56" e "450" (lib.js · valorDigitado)
 const campoValor = (id, nome, rotulo, v, obrig) => `<div><label for="${id}">${esc(rotulo)}</label>
   <input id="${id}" name="${nome}" inputmode="decimal" placeholder="0,00"${v != null ? ` value="${String(v).replace('.', ',')}"` : ''}${obrig ? ' required' : ''}></div>`;
@@ -1202,7 +1203,7 @@ async function caixaResumo(aba) {
       <div><b>${osDoMes.length}</b>serviços</div>
       <div><b>${brl(receitaMes)}</b>valor</div>
       <div><b>${brl(custoMes)}</b>custo</div>
-      <div><b>${receitaMes ? Math.round((receitaMes - custoMes) / receitaMes * 1000) / 10 + '%' : '–'}</b>margem</div>
+      <div><b>${receitaMes ? pct((receitaMes - custoMes) / receitaMes * 100) : '–'}</b>margem</div>
     </div>
     <h3 class="sec-t">Vence nos próximos 7 dias</h3>
     ${proximas.length ? proximas.map(c => `<a class="item ${venceu(c.vencimento) ? 'quente' : ''}" href="#financeiro/contas/${c.id}">
@@ -1322,7 +1323,7 @@ async function telaOs(id) {
     <div class="resumo c4">
       <div><b>${brl(x.valor)}</b>cobrado</div><div><b>${brl(custo)}</b>custo</div>
       <div><b>${brl(margem)}</b>sobrou</div>
-      <div><b>${Number(x.valor) ? Math.round(margem / Number(x.valor) * 1000) / 10 + '%' : '–'}</b>margem</div>
+      <div><b>${Number(x.valor) ? pct(margem / Number(x.valor) * 100) : '–'}</b>margem</div>
     </div>
     <div class="acoes">
       ${x.status === 'a_receber' ? '<button class="btn full" id="btRec">Recebi este serviço</button>' : ''}
