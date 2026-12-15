@@ -28,6 +28,17 @@ consegue inserir. O app lê os pedidos pelas funções `jm_solicitacoes_listar` 
 chave secreta salva em **Perfil → Pedidos do site** (fica só no aparelho). Os pedidos aparecem no topo de
 **Acionamentos**, com som e aviso no sino; **Aceitar** abre o acionamento já preenchido.
 
+## IA (Vercel AI Gateway)
+A função `api/ia.js` (Vercel Function) fala com o AI Gateway usando a variável `AI_GATEWAY_API_KEY` do projeto
+`jm-servicos` (fica só no servidor). Ela só atende quem manda a mesma **chave secreta** de Perfil → Conexão online
+(conferida no Supabase) e limita 20 pedidos por minuto. Modelo padrão `google/gemini-3-flash` (troque com `MODELO_IA`).
+- **Resumo do dia/período** no Dashboard: a IA escreve 3 a 5 frases com os números da tela; gera sozinho quando os
+  números mudam (no máximo a cada 30 min) e fica guardado no aparelho. O botão de atualizar força um novo.
+- **Ler print ou PDF com IA** em Novo Serviço e Novo Acionamento: foto, print (viaNET, WhatsApp) ou PDF — inclusive
+  escaneado — preenche protocolo, segurado, veículo, placa, origem, destino, valor, km, data, tipo e assistência.
+- **Analisar fotos com IA** no Checklist: aponta avarias visíveis, itens para conferir e fotos faltando; na entrega
+  compara com a coleta do mesmo serviço/placa. “Copiar avarias para o checklist” joga o texto no campo Avarias.
+
 ## Importar PDF da assistência
 Em **Novo Acionamento** e **Novo Serviço** há o botão *Importar PDF da assistência*. O PDF é lido no próprio aparelho
 (pdf.js) e o sistema procura protocolo, segurado, telefone, veículo, placa, cor, origem, destino, valor, km, data e a

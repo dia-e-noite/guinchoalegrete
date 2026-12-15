@@ -123,6 +123,7 @@ main{max-width:1400px;margin:auto;padding:20px 18px calc(100px + var(--safe-b))}
 .mini .l{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 
+.ia-res{border:1px solid var(--line);border-radius:12px;padding:12px 14px;line-height:1.5}.ia-res ul{margin:6px 0 10px;padding-left:18px}.ia-res li{margin:4px 0}.ia-res .pill{margin-right:4px}.busy{opacity:.6;pointer-events:none}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;min-width:0}
 .box-h{display:flex;align-items:center;gap:10px;padding:18px 22px 6px;flex-wrap:wrap}
 .box-h h2{margin:0;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
@@ -236,6 +237,64 @@ tfoot td{font-weight:700;border-top:1px solid var(--line2);border-bottom:0}
 .profile h2{font-size:26px;margin:0;line-height:1.1}
 .tagadm{display:inline-flex;gap:6px;align-items:center;font-size:13px;background:var(--card2);border-radius:6px;padding:3px 9px;margin-top:6px}
 
+/* ===== Dashboard estilo painel de desempenho ===== */
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 26px 22px;margin-bottom:18px;color:#fff;background:linear-gradient(130deg,#3B5573 0%,#24354A 55%,#171C23 100%);box-shadow:0 14px 40px rgba(23,28,35,.28)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero::before{width:420px;height:420px;right:-140px;bottom:-250px;border:60px solid rgba(255,255,255,.06)}
+.hero::after{width:220px;height:220px;right:40px;top:-120px;background:rgba(192,200,208,.10)}
+.hero>*{position:relative;z-index:1}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.hero .tag svg.i{width:16px;height:16px}
+.hero h1{font-size:34px;line-height:1.1;margin:16px 0 6px;font-weight:800;letter-spacing:-.5px}
+.hero p{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:16px}
+.hero .range{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.hero .range svg.i{width:17px;height:17px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(255,255,255,.12);border-radius:16px;padding:5px;margin-top:20px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:12px 6px;border-radius:12px;font-weight:600;font-size:15.5px;color:rgba(255,255,255,.85)}
+.seg button[aria-pressed="true"]{background:#fff;color:#24354A;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;min-width:0;position:relative;overflow:hidden}
+.kp .h{display:flex;align-items:center;gap:12px}
+.kp .h .tile{width:46px;height:46px;border-radius:12px}
+.kp .h .tile svg.i{width:22px;height:22px}
+.kp .h b{font-size:13.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kp .big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-top:16px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp .big small{font-size:18px;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:8px}
+.kp .sub{color:var(--dim);font-size:14px;margin-top:6px}
+.kp .chipsr{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.kp .chipsr span{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--muted)}
+.kp .chipsr b{color:var(--fg)}
+.kp .chipsr i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.kp.dark{background:linear-gradient(150deg,#26364A 0%,#171C23 70%);border-color:#2E3845;color:#fff}
+.kp.dark::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(192,200,208,.22),transparent 70%)}
+.kp.dark .h b{color:rgba(255,255,255,.85)}
+.kp.dark .h .tile{background:linear-gradient(130deg,#C0C8D0,#5D7591);color:#171C23}
+.kp.dark .badge{margin-left:auto;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.kp.dark .rows{border-top:1px solid rgba(255,255,255,.14);margin-top:16px;padding-top:12px}
+.kp.dark .rows div{display:flex;justify-content:space-between;padding:5px 0;color:rgba(255,255,255,.78);font-size:15.5px}
+.kp.dark .rows b{color:#fff;font-variant-numeric:tabular-nums}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--dim);font-size:11px;font-family:var(--f)}
+.chart .gl{stroke:var(--line);stroke-dasharray:3 4}
+.chart .bar{fill:var(--acc-ink);opacity:.9}
+.chart .bar:hover{opacity:1}
+.chart .ln{fill:none;stroke:var(--ok);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--card);stroke:var(--ok);stroke-width:2}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.hbars{display:grid;gap:14px}
+.hbars .r1{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px}
+.hbars .r1 span{color:var(--dim);font-size:13.5px}
+.hbars .trk{height:9px;border-radius:99px;background:var(--card2);overflow:hidden}
+.hbars .trk i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5D7591,var(--acc-ink))}
+.box-h .ttl{display:flex;align-items:center;gap:12px}
+.box-h .ttl .tile{width:46px;height:46px;border-radius:12px}
+.box-h .ttl h2{font-size:19px}
+.box-h .ttl p{margin:2px 0 0;color:var(--dim);font-size:14px}
+@media(max-width:700px){.kgrid{grid-template-columns:1fr}.hero h1{font-size:28px}.kp .big{font-size:34px}}
+
 @media(min-width:1000px){
   .side{transform:none;top:0;width:260px;transition:none}
   .drawer-scrim{display:none}
@@ -304,6 +363,8 @@ const P={
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
  file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
  dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+ pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
  bars:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',
  money:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.4-1.3 2.2-3 2.2-1.5 0-2.7-.6-3.2-1.7M12 6v1.5M12 16.5V18"/>',
  trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
@@ -339,7 +400,8 @@ const P={
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  up:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
- tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+ tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ spark:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'
 };
 const I=(k,cls)=>`<svg class="i ${cls||""}" viewBox="0 0 24 24" aria-hidden="true">${P[k]||""}</svg>`;
 
@@ -394,7 +456,7 @@ const nfLiq=n=>numIn(n.valorBruto)-numIn(n.retencoes);
 
 /* ================= Estado de tela ================= */
 const S={view:"servicos",sub:"dash",mes:mesAtual(),busca:"",fStatus:"",fTipo:"",fMot:"",selecionar:false,sel:new Set(),
-  loteBusca:"",loteHist:false,loteSt:"",nfBusca:"",nfPeriodo:"",nfSt:"",aciBusca:"",aciModo:"cards",aciAba:"ativos",consMot:"",relMes:mesAtual(),cadBusca:"",menu:false,notif:false};
+  loteBusca:"",loteHist:false,loteSt:"",nfBusca:"",nfPeriodo:"",nfSt:"",aciBusca:"",aciModo:"cards",dashPer:"7",aciAba:"ativos",consMot:"",relMes:mesAtual(),cadBusca:"",menu:false,notif:false};
 let MODAL=null;
 
 function toast(t,msg,kind){const el=$("#toast");el.innerHTML=`<b>${esc(t)}</b>${msg?esc(msg):""}`;el.className="toast"+(kind==="bad"?" bad":"");el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,3600);}
@@ -448,17 +510,73 @@ function itemServ(s){
 }
 
 /* ================= Dashboard geral ================= */
+const addDias=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const saudacao=()=>{const h=new Date().getHours();return h<5?"Boa noite":h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";};
+function grafDia(dias,porDia){
+  const n=dias.length,cel=window.innerWidth<600,W=cel?380:640,H=cel?240:230,L=cel?52:58,R=cel?22:30,T=12,B=30,cw=(W-L-R)/n;
+  const vals=dias.map(d=>porDia[d].v),qts=dias.map(d=>porDia[d].n);
+  const mv=Math.max(1,...vals),mq=Math.max(1,...qts);
+  const y=v=>T+(H-T-B)*(1-v/mv),yq=q=>T+(H-T-B)*(1-q/mq);
+  const grid=[0,.25,.5,.75,1].map(f=>{const yy=T+(H-T-B)*(1-f);return`<line class="gl" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${brl(mv*f).replace(/,\d\d$/,"")}</text><text x="${W-R+8}" y="${yy+4}">${Math.round(mq*f*10)/10}</text>`;}).join("");
+  const bw=Math.max(4,Math.min(34,cw*.55));
+  const bars=dias.map((d,i)=>{const x=L+cw*i+(cw-bw)/2,yy=y(vals[i]);return`<rect class="bar" x="${x}" y="${yy}" width="${bw}" height="${Math.max(0,H-B-yy)}" rx="${Math.min(6,bw/3)}"><title>${d.slice(8,10)}/${d.slice(5,7)} · Ganhos ${brl(vals[i])} · ${qts[i]} atendimento(s)</title></rect>`;}).join("");
+  const pts=dias.map((d,i)=>[L+cw*i+cw/2,yq(qts[i])]);
+  const line=n>1?`<polyline class="ln" points="${pts.map(p=>p.join(",")).join(" ")}"/>`:"";
+  const dots=pts.map(([x,yy],i)=>`<circle class="pt" cx="${x}" cy="${yy}" r="${n>15?2.5:3.5}"><title>${qts[i]} atendimento(s)</title></circle>`).join("");
+  const passo=n>15?(cel?7:5):(cel&&n>5?2:1);
+  const lbl=dias.map((d,i)=>i%passo===0||i===n-1?`<text x="${L+cw*i+cw/2}" y="${H-8}" text-anchor="middle">${d.slice(8,10)}/${d.slice(5,7)}</text>`:"").join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ganhos e atendimentos por dia">${grid}${bars}${line}${dots}${lbl}</svg>`;
+}
 function vDashboard(){
-  const h=hoje(),ym=mesAtual(),mes=servMes(ym).filter(valido);
-  const ativos=D.acionamentos.filter(a=>a.status==="PENDENTE"||a.status==="EM_ANDAMENTO");
-  const fat=mes.reduce((a,s)=>a+numIn(s.valor),0),luc=fat-mes.reduce((a,s)=>a+custo(s),0);
+  const h=hoje(),ym=mesAtual();
+  const nDias=S.dashPer==="hoje"?1:S.dashPer==="30"?30:7,ini=addDias(h,-(nDias-1));
+  const per=D.servicos.filter(s=>{const d=(s.dataHora||"").slice(0,10);return valido(s)&&d>=ini&&d<=h;});
+  const ganhos=per.reduce((a,s)=>a+numIn(s.valor),0),luc=ganhos-per.reduce((a,s)=>a+custo(s),0);
+  const ticket=per.length?ganhos/per.length:0,porDiaMed=per.length/nDias;
+  const tipos=new Set(per.map(s=>s.tipo).filter(Boolean)),clis=new Set(per.map(cliNome));
+  const maior=per.reduce((m,s)=>numIn(s.valor)>numIn(m&&m.valor)?s:m,null);
   const receber=D.servicos.filter(s=>valido(s)&&!s.pago&&numIn(s.valor)).reduce((a,s)=>a+numIn(s.valor),0);
-  const hojeN=D.servicos.filter(s=>valido(s)&&(s.dataHora||"").slice(0,10)===h).length;
+  const dias=[];for(let i=0;i<nDias;i++)dias.push(addDias(ini,i));
+  const porDia=Object.fromEntries(dias.map(d=>[d,{v:0,n:0}]));per.forEach(s=>{const g=porDia[(s.dataHora||"").slice(0,10)];if(g){g.v+=numIn(s.valor);g.n++;}});
+  const porTipo=Object.entries(per.reduce((m,s)=>{const k=TIPOS[s.tipo]||"Outros";m[k]=m[k]||{n:0,v:0};m[k].n++;m[k].v+=numIn(s.valor);return m;},{})).sort((a,b)=>b[1].v-a[1].v);
+  const porCli=topRank(per,cliNome);
+  const hbars=(rows,tot)=>`<div class="hbars">${rows.map(([k,g])=>`<div><div class="r1"><b>${esc(k)}</b><b class="num">${brl(g.v)}</b></div><div class="trk"><i style="width:${tot?Math.max(3,g.v/tot*100):3}%"></i></div><div class="r1" style="margin:6px 0 0"><span>${g.n} atendimento(s)</span><span>${tot?Math.round(g.v/tot*100):0}%</span></div></div>`).join("")}</div>`;
+  const ativos=D.acionamentos.filter(a=>a.status==="PENDENTE"||a.status==="EM_ANDAMENTO");
   const nfs=D.notas.filter(n=>n.status==="PENDENTE").sort((a,b)=>(a.vencimento||"9").localeCompare(b.vencimento||"9")).slice(0,5);
   const ult=[...D.servicos].sort((a,b)=>(b.dataHora||"").localeCompare(a.dataHora||"")).slice(0,5);
-  return ph("Dashboard","Resumo da operação · "+nomeMes(ym))
+  const nome=String(D.empresa.responsavel||D.empresa.nome||"JM").trim();
+  const head=(ic,t,p,extra)=>`<div class="box-h"><div class="ttl"><div class="tile t-acc">${I(ic)}</div><div><h2>${t}</h2><p>${p}</p></div></div><div class="grow"></div>${extra||""}</div>`;
+  const r2=v=>Math.round(v*100)/100,iniAnt=addDias(ini,-nDias),fimAnt=addDias(ini,-1);
+  const ant=D.servicos.filter(s=>{const d=(s.dataHora||"").slice(0,10);return valido(s)&&d>=iniAnt&&d<=fimAnt;});
+  IA_DADOS={hoje:fmtD(h),periodo:nDias===1?"hoje ("+fmtD(h)+")":"últimos "+nDias+" dias ("+fmtD(ini)+" a "+fmtD(h)+")",
+    atendimentos:per.length,ganhos:r2(ganhos),lucro:r2(luc),ticketMedio:r2(ticket),
+    periodoAnterior:{datas:fmtD(iniAnt)+" a "+fmtD(fimAnt),atendimentos:ant.length,ganhos:r2(ant.reduce((a,s)=>a+numIn(s.valor),0))},
+    porTipo:porTipo.map(([k,g])=>({tipo:k,atendimentos:g.n,valor:r2(g.v)})),porCliente:porCli.map(([k,g])=>({cliente:k,atendimentos:g.n,valor:r2(g.v)})),
+    maiorAtendimento:maior?{cliente:cliNome(maior),valor:numIn(maior.valor),data:fmtD(maior.dataHora)}:null,
+    servicosSemValorNoPeriodo:per.filter(s=>!numIn(s.valor)).length,
+    aReceberTotal:r2(receber),servicosNaoRecebidos:D.servicos.filter(s=>valido(s)&&!s.pago&&numIn(s.valor)).length,
+    acionamentosEmAberto:ativos.slice(0,8).map(a=>({status:(ST_ACI[a.status]||[a.status])[0],servico:TIPOS[a.tipo]||a.tipo||"",cliente:cliNome(a),aberto:fmtDH((a.criadoEm||"").slice(0,16))})),
+    notasPendentes:nfs.map(n=>({numero:n.numero,cliente:cliNome(n),valor:r2(nfLiq(n)),vencimento:fmtD(n.vencimento),vencida:!!(n.vencimento&&n.vencimento<h)}))};
+  setTimeout(()=>iaResumo(false),400);
+  return `<section class="hero"><span class="tag">${I("pulse")}Desempenho da empresa</span>
+     <h1>${saudacao()}, ${esc(nome)}!</h1><p>Acompanhe os atendimentos de toda a equipe.</p>
+     <span class="range">${I("cal")}${nDias===1?fmtD(h):fmtD(ini)+" a "+fmtD(h)}</span>
+     <div class="seg" role="group" aria-label="Período">${[["hoje","Hoje"],["7","7 dias"],["30","30 dias"]].map(([k,l])=>`<button data-act="per-${k}" aria-pressed="${S.dashPer===k}">${l}</button>`).join("")}</div></section>`
    +`<div class="ph-actions"><button class="btn primary" data-act="novo-aci">${I("plus")}Novo Acionamento</button><button class="btn" data-act="novo-serv">${I("plus")}Novo Serviço</button></div>`
-   +`<div class="cards">${stat("Acionamentos ativos",ativos.length,"t-warn","radio")}${stat("Serviços hoje",hojeN,"t-acc","truck")}${stat("Faturamento do mês",brl(fat),"t-ok","trend",`<div class="s">Lucro ${brl(luc)}</div>`)}${stat("A receber",brl(receber),"t-info","wallet")}</div>`
+   +`<section class="box">${head("spark",nDias===1?"Resumo do dia":"Resumo do período","Escrito pela IA com os números da tela",`<button class="btn sm ghost" data-act="ia-resumo" aria-label="Escrever o resumo de novo">${I("sync")}</button>`)}<div class="box-b" id="ia-resumo">${htmlResumoIa()}</div></section>`
+   +`<div class="kgrid"><div class="kp dark"><div class="h"><div class="tile">${I("money")}</div><b>${per.length} atendimento${per.length===1?"":"s"}</b><span class="badge">Ganhos</span></div>
+       <div class="big">${brl(ganhos)}</div>
+       <div class="rows"><div><span>Ticket médio</span><b>${brl(ticket)}</b></div><div><span>Atendimentos por dia</span><b>${(Math.round(porDiaMed*10)/10).toLocaleString("pt-BR")}</b></div><div><span>Lucro do período</span><b>${brl(luc)}</b></div></div></div>
+     <div class="kp"><div class="h"><div class="tile t-info">${I("truck")}</div><b>Atendimentos</b></div>
+       <div class="big">${per.length}<small>no período</small></div>
+       <div class="chipsr"><span><i style="background:var(--info)"></i><b>${tipos.size}</b> tipos de serviço</span><span><i style="background:var(--vio)"></i><b>${clis.size}</b> clientes</span><span><i style="background:var(--warn)"></i><b>${ativos.length}</b> acionamentos ativos</span></div></div>
+     <div class="kp"><div class="h"><div class="tile t-warn">${I("trend")}</div><b>Maior atendimento</b></div>
+       <div class="big">${brl(maior?maior.valor:0)}</div><div class="sub">${maior?esc(cliNome(maior))+" · "+fmtD(maior.dataHora):"Nenhum atendimento no período"}</div></div>
+     <div class="kp"><div class="h"><div class="tile t-ok">${I("wallet")}</div><b>A receber</b></div>
+       <div class="big">${brl(receber)}</div><div class="sub">Todos os serviços ainda não recebidos</div></div></div>`
+   +`<section class="box">${head("pulse","Ganhos por dia","Valor e quantidade dos atendimentos",`<div class="legend"><span><i style="background:var(--acc-ink)"></i>Ganhos</span><span><i style="background:var(--ok)"></i>Atendimentos</span></div>`)}<div class="box-b">${grafDia(dias,porDia)}</div></section>`
+   +`<div class="grid2"><section class="box">${head("layers","Ganhos por serviço","Valor dos atendimentos no período")}<div class="box-b">${porTipo.length?hbars(porTipo,ganhos):empty("layers","","Nenhum atendimento no período.")}</div></section>
+     <section class="box">${head("users","Atendimentos por cliente",clis.size+" cliente(s) atendido(s) no período")}<div class="box-b">${porCli.length?hbars(porCli,ganhos):empty("users","","Nenhum atendimento no período.")}</div></section></div><div style="height:16px"></div>`
    +`<div class="grid2"><section class="box"><div class="box-h"><h2>${I("radio")}Acionamentos ativos</h2><div class="grow"></div><button class="btn sm ghost" data-go="acionamentos">Ver →</button></div><div class="box-b">${ativos.length?`<div class="list">${ativos.map(itemAci).join("")}</div>`:empty("radio","","Nenhum acionamento ativo")}</div></section>
      <section class="box"><div class="box-h"><h2>${I("money")}Notas a vencer</h2><div class="grow"></div><button class="btn sm ghost" data-go="servicos:notas">Ver →</button></div><div class="box-b">${nfs.length?`<div class="rank">${nfs.map(n=>`<div data-open-nf="${n.id}" style="cursor:pointer"><span class="pos">NF</span><div class="grow"><b>${esc(n.numero)} · ${esc(cliNome(n))}</b><span>Vence ${fmtD(n.vencimento)}${n.vencimento&&n.vencimento<h?" · vencida":""}</span></div><b class="num">${brl(nfLiq(n))}</b></div>`).join("")}</div>`:empty("money","","Nenhuma nota pendente")}</div></section></div><div style="height:16px"></div>`
    +`<section class="box"><div class="box-h"><h2>${I("truck")}Últimos serviços</h2><div class="grow"></div><button class="btn sm ghost" data-go="servicos:lista">Ver todos →</button></div><div class="box-b">${ult.length?`<div class="list">${ult.map(itemServ).join("")}</div>`:empty("truck","Nenhum serviço ainda","Toque em Novo Serviço para registrar o primeiro.")}</div></section>`;
@@ -674,7 +792,7 @@ function formServ(id,base){
   MODAL={k:"serv",id:ex?id:null,acionamentoId:base&&base.acionamentoId};
   abrir(`<form id="form-serv" novalidate><div class="sheet-h"><div class="grow"><small>${ex?esc(o.numero):"NOVO"}</small><h2>${ex?"Editar Serviço":"Novo Serviço"}</h2></div><button type="button" class="ib" data-close aria-label="Fechar">${I("x")}</button></div>
   <div class="sheet-b"><div class="fg">
-   ${ex?"":btnPdf}<div class="sec">ATENDIMENTO</div>
+   ${ex?"":btnIaOs+btnPdf}<div class="sec">ATENDIMENTO</div>
    ${fi(o,"dataHora","Data e hora",1,'type="datetime-local"')}${fs("tipo","Tipo de serviço",opt(TIPOS,o.tipo))}
    <div class="f full"><label for="m-clienteId">Cliente / Assistência</label><div class="row" style="flex-wrap:nowrap"><select class="input" id="m-clienteId" name="clienteId">${cliOpts(o.clienteId)}</select><button type="button" class="btn sm" data-novo-cli style="min-height:48px">${I("plus")}</button></div></div>
    ${fi(o,"protocolo","Nº protocolo / sinistro")}${fi(o,"solicitante","Solicitante / segurado")}
@@ -715,7 +833,7 @@ function formAci(id,base){
   MODAL={k:"aci",id:ex?id:null,solId:base&&base.solId};
   abrir(`<form id="form-aci" novalidate><div class="sheet-h"><div class="grow"><small>${ex?esc(o.numero)+" · aberto "+fmtDH((o.criadoEm||"").slice(0,16)):"NOVO"}</small><h2>${ex?"Acionamento":"Novo Acionamento"}</h2></div><button type="button" class="ib" data-close aria-label="Fechar">${I("x")}</button></div>
   <div class="sheet-b"><div class="fg">
-   ${ex?"":btnPdf}
+   ${ex?"":btnIaOs+btnPdf}
    ${fs("clienteId","Assistência / Cliente",cliOpts(o.clienteId))}${fi(o,"protocolo","Protocolo")}
    ${fi(o,"solicitante","Nome do segurado / cliente")}${fi(o,"telefone","Telefone do segurado","",'inputmode="tel"')}
    ${fi(o,"veiculoModelo","Veículo (modelo)")}${fi(o,"veiculoPlaca","Placa","",'style="text-transform:uppercase" maxlength="8"')}
@@ -830,7 +948,7 @@ function formChk(id,servId){
    <div class="checks full">${itens.map((t,i)=>`<label class="check"><input type="checkbox" name="it_${i}" ${o.itens[t]?"checked":""}> ${esc(t)}</label>`).join("")}</div>
    <div class="f full"><label for="m-avarias">Avarias encontradas</label><textarea class="input" id="m-avarias" name="avarias" placeholder="Ex.: risco porta traseira esquerda, para-choque trincado">${esc(o.avarias||"")}</textarea></div>
    <div class="sec">FOTOS</div>
-   <div class="full"><div class="thumbs" id="thumbs"></div><label class="btn sm" style="position:relative;overflow:hidden">${I("cam")}Adicionar fotos<input type="file" accept="image/*" capture="environment" multiple id="fotos-in" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note">Até 8 fotos. Elas são reduzidas para economizar espaço.</p></div>
+   <div class="full"><div class="thumbs" id="thumbs"></div><label class="btn sm" style="position:relative;overflow:hidden">${I("cam")}Adicionar fotos<input type="file" accept="image/*" capture="environment" multiple id="fotos-in" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note">Até 8 fotos. Elas são reduzidas para economizar espaço.</p><button type="button" class="btn block" data-act="ia-chk" style="margin-top:8px">${I("spark")}<span data-ia-txt>Analisar fotos com IA</span></button><div id="ia-chk" style="margin-top:10px"></div></div>
    ${fi(o,"responsavel","Responsável pela vistoria")}${fi(o,"recebidoPor","Cliente / quem acompanhou")}
   </div></div>
   <div class="sheet-f">${ex?`<button type="button" class="btn danger" data-del="checklists:${id}">Excluir</button><button type="button" class="btn" data-print-c="${id}">${I("print")}</button>`:""}<button type="submit" class="btn primary">Salvar Checklist</button></div></form>`);
@@ -1115,18 +1233,123 @@ async function importarPdf(file,form){
   let linhas;try{linhas=await linhasPdf(file);}catch(e){toast("Não foi possível ler o PDF",e.message||"Arquivo protegido ou danificado.","bad");return;}
   if(!linhas.join("").trim()){toast("Este PDF é uma imagem (escaneado)","Não há texto para extrair. Preencha manualmente.","bad");return;}
   const d=extrairDados(linhas);
+  const preenchidos=preencherForm(form,d,"Importado do PDF: "+file.name);
+  if(preenchidos.length)toast(preenchidos.length+" campo(s) preenchido(s) pelo PDF",preenchidos.map(k=>NOMES_CAMPOS[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
+  else toast("Não encontrei os dados neste PDF","Tente o botão “Ler print ou PDF com IA”.","bad");
+}
+const NOMES_CAMPOS={protocolo:"protocolo",veiculoPlaca:"placa",veiculoModelo:"modelo",veiculoCor:"cor",solicitante:"segurado",telefone:"telefone",origem:"origem",destino:"destino",valor:"valor",km:"km",clienteId:"assistência",tipo:"tipo",dataHora:"data"};
+/* Preenche o formulário de serviço/acionamento com os dados lidos (PDF ou IA); cadastra a assistência nova. Devolve os campos preenchidos. */
+function preencherForm(form,d,rotulo){
   if(d.assistNova){const c={id:uid("cli_"),nome:d.assistNova,tipoPessoa:"JURIDICA"};D.clientes.push(c);salvar();d.clienteId=c.id;const sel=form.querySelector("[name=clienteId]");if(sel){const o=document.createElement("option");o.value=c.id;o.textContent=c.nome;sel.appendChild(o);}}
   const preenchidos=[];
   Object.entries(d).forEach(([k,v])=>{if(v===""||v==null||k==="obsTexto"||k==="assistNova")return;const el=form.querySelector(`[name="${k}"]`);if(!el)return;
     if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===v))return;
     el.value=typeof v==="number"?(k==="valor"?v.toFixed(2):String(v)).replace(".",","):v;preenchidos.push(k);});
-  const ob=form.querySelector("[name=observacoes],[name=obs]");if(ob&&!ob.value.includes(file.name))ob.value=(ob.value?ob.value+"\n":"")+(d.obsTexto?d.obsTexto+"\n":"")+"Importado do PDF: "+file.name;
+  const ob=form.querySelector("[name=observacoes],[name=obs]");if(ob&&!ob.value.includes(rotulo))ob.value=(ob.value?ob.value+"\n":"")+(d.obsTexto?d.obsTexto+"\n":"")+rotulo;
   if(typeof calc==="function")calc();
-  const nomes={protocolo:"protocolo",veiculoPlaca:"placa",veiculoModelo:"modelo",veiculoCor:"cor",solicitante:"segurado",telefone:"telefone",origem:"origem",destino:"destino",valor:"valor",km:"km",clienteId:"assistência",tipo:"tipo",dataHora:"data"};
-  if(preenchidos.length)toast(preenchidos.length+" campo(s) preenchido(s) pelo PDF",preenchidos.map(k=>nomes[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
-  else toast("Não encontrei os dados neste PDF","Me mande um exemplo desse modelo de PDF para eu ensinar o sistema a ler.","bad");
+  return preenchidos;
 }
 const btnPdf=`<div class="full" style="margin-bottom:14px"><label class="btn block" style="position:relative;overflow:hidden">${I("file")}Importar PDF da assistência<input type="file" accept="application/pdf,.pdf" data-pdf style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note" style="margin:6px 0 0">Os dados do PDF preenchem o formulário. Confira antes de salvar.</p></div>`;
+
+/* ================= IA (Vercel AI Gateway, pela função /api/ia) =================
+   A chave da IA fica só no servidor; o app manda a mesma chave secreta do Perfil. */
+async function ia(tarefa,dados){
+  const k=chaveSite();if(!k)throw new Error("Salve a chave secreta em Perfil → Conexão online para usar a IA.");
+  let r;try{r=await fetch("api/ia",{method:"POST",headers:{"Content-Type":"application/json","x-chave":k},body:JSON.stringify(Object.assign({tarefa},dados))});}
+  catch(_){throw new Error("Sem internet para falar com a IA.");}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||"Falha na IA ("+r.status+")");return j;
+}
+/* Foto -> JPEG reduzido (lado maior = max px) em data URL. */
+function imgParaJpeg(file,max,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",q));};img.onerror=()=>rej(new Error("Formato de imagem não suportado"));img.src=r.result;};r.onerror=rej;r.readAsDataURL(file);});}
+/* Páginas do PDF -> imagens (serve também para PDF escaneado). */
+async function paginasPdf(file,maxPag){
+  const lib=await carregarPdfJs(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let p=1;p<=Math.min(doc.numPages,maxPag);p++){const pg=await doc.getPage(p),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))});
+    const c=document.createElement("canvas");c.width=Math.round(v.width);c.height=Math.round(v.height);const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:ctx,viewport:v}).promise;out.push(c.toDataURL("image/jpeg",.8));}
+  return out;
+}
+/* Ler print/foto/PDF da OS com IA e preencher o formulário aberto. */
+async function lerOsIa(file,form,lbl){
+  if(!file||!form)return;
+  const pdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name);
+  if(!pdf&&!/^image\//.test(file.type)){toast("Escolha uma foto, print ou PDF","","bad");return;}
+  const sp=lbl&&lbl.querySelector("[data-ia-txt]"),old=sp&&sp.textContent;if(lbl)lbl.classList.add("busy");if(sp)sp.textContent="Lendo com IA…";
+  try{
+    let imagens=[],texto="";
+    if(pdf){try{texto=(await linhasPdf(file)).join("\n");}catch(_){}imagens=await paginasPdf(file,3);}
+    else imagens=[await imgParaJpeg(file,1600,.82)];
+    const {dados:x}=await ia("os",{imagens,texto,clientes:D.clientes.map(c=>c.nome).filter(Boolean),hoje:agora()});
+    const d={};["protocolo","solicitante","telefone","veiculoModelo","veiculoCor","origem","destino","dataHora","tipo"].forEach(k=>{if(x[k])d[k]=x[k];});
+    if(x.veiculoPlaca)d.veiculoPlaca=placaFmt(x.veiculoPlaca);if(x.valor)d.valor=+x.valor;if(x.km)d.km=+x.km;
+    if(x.assistencia){const n=norm(x.assistencia),cli=D.clientes.find(c=>c.nome&&norm(c.nome)===n)||D.clientes.find(c=>c.nome&&norm(c.nome).length>2&&(n.includes(norm(c.nome))||norm(c.nome).includes(n)));if(cli)d.clienteId=cli.id;else d.assistNova=x.assistencia;}
+    const obs=[x.observacoes];if(x.telefone&&!form.querySelector("[name=telefone]"))obs.push("Telefone do segurado: "+x.telefone);d.obsTexto=obs.filter(Boolean).join("\n");
+    const feitos=preencherForm(form,d,"Lido pela IA: "+file.name);
+    if(feitos.length)toast(feitos.length+" campo(s) preenchido(s) pela IA",feitos.map(k=>NOMES_CAMPOS[k]||k).join(", ")+(d.assistNova?" · assistência "+d.assistNova+" cadastrada":"")+". Confira antes de salvar.");
+    else toast("A IA não achou dados de OS nesse arquivo","Confira se a foto está nítida.","bad");
+  }catch(e){toast("A IA não conseguiu ler",e.message||"","bad");}
+  finally{if(lbl)lbl.classList.remove("busy");if(sp)sp.textContent=old;}
+}
+const btnIaOs=`<div class="full" style="margin-bottom:10px"><label class="btn primary block" style="position:relative;overflow:hidden">${I("spark")}<span data-ia-txt>Ler print ou PDF com IA</span><input type="file" accept="image/*,application/pdf,.pdf" data-ia-os style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><p class="note" style="margin:6px 0 0">Foto, print do viaNET/WhatsApp ou PDF (até escaneado). A IA preenche; confira antes de salvar.</p></div>`;
+
+/* --- Resumo do dia no dashboard (gera sozinho, guarda no aparelho) --- */
+let IA_DADOS=null;const IA_RES={rodando:false,erro:"",quando:0},IA_K="jm-ia-resumo";
+function iaCache(){try{return JSON.parse(localStorage.getItem(IA_K)||"{}");}catch(_){return{};}}
+function htmlResumoIa(){
+  if(!chaveSite())return`<p class="note" style="margin:0">Salve a chave secreta em Perfil → Conexão online para a IA escrever o resumo.</p>`;
+  const c=iaCache()[S.dashPer];
+  if(!c)return IA_RES.erro?`<p class="note" style="margin:0;color:var(--bad)">⚠ ${esc(IA_RES.erro)}</p>`:`<p class="note" style="margin:0">Escrevendo o resumo…</p>`;
+  const hr=new Date(c.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return`<p style="margin:0;line-height:1.6">${esc(c.texto)}</p><p class="note" style="margin:8px 0 0">${IA_RES.rodando?"Atualizando…":IA_RES.erro?"⚠ "+esc(IA_RES.erro):(c.dia===hoje()?"Escrito às "+hr:"Escrito em "+fmtD(c.dia)+" às "+hr)}</p>`;
+}
+function iaPintarResumo(){const el=$("#ia-resumo");if(el)el.innerHTML=htmlResumoIa();}
+async function iaResumo(forcar){
+  if(!IA_DADOS||IA_RES.rodando||!chaveSite()||S.view!=="dashboard")return;
+  if(!forcar&&document.visibilityState!=="visible")return;
+  const per=S.dashPer,dados=IA_DADOS,hh=hashStr(JSON.stringify(dados)),c=iaCache()[per];
+  if(!forcar){
+    if(c&&c.h===hh)return;                                            // nada mudou
+    if(c&&c.dia===hoje()&&Date.now()-c.em<30*60000)return;            // no máximo 1 vez a cada 30 min sozinho
+    if(IA_RES.erro&&Date.now()-IA_RES.quando<10*60000)return;         // deu erro há pouco: não insiste
+  }
+  IA_RES.rodando=true;IA_RES.erro="";iaPintarResumo();
+  try{const {texto}=await ia("resumo",{dados});const n=iaCache();n[per]={h:hh,texto,em:Date.now(),dia:hoje()};try{localStorage.setItem(IA_K,JSON.stringify(n));}catch(_){}}
+  catch(e){IA_RES.erro=e.message||"Falha na IA";IA_RES.quando=Date.now();if(forcar)toast("Resumo não foi escrito",IA_RES.erro,"bad");}
+  finally{IA_RES.rodando=false;iaPintarResumo();}
+}
+
+/* --- Checklist inteligente: a IA olha as fotos da vistoria --- */
+async function iaChecklist(btn){
+  const form=$("#form-chk");if(!form||!MODAL)return;
+  if(!(MODAL.fotos||[]).length){toast("Adicione fotos primeiro","A IA analisa as fotos do veículo.","bad");return;}
+  const o=lerForm(form),itens=D.checkItens||CHECK_ITENS,marc=[],nao=[];itens.forEach((t,i)=>(o["it_"+i]?marc:nao).push(t));
+  let col=null;
+  if(o.etapa==="ENTREGA"){const pl=placaFmt(o.veiculoPlaca);col=D.checklists.filter(c=>c.id!==MODAL.id&&c.etapa!=="ENTREGA"&&((o.servicoId&&c.servicoId===o.servicoId)||(pl&&placaFmt(c.veiculoPlaca)===pl))).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0]||null;}
+  const sp=btn.querySelector("[data-ia-txt]"),old=sp&&sp.textContent;btn.classList.add("busy");if(sp)sp.textContent="Analisando as fotos…";
+  try{
+    const {analise}=await ia("checklist",{etapa:o.etapa,veiculo:o.veiculoModelo,placa:o.veiculoPlaca,km:o.kmVeiculo,combustivel:o.combustivel,itensMarcados:marc,itensNaoMarcados:nao,avarias:o.avarias,fotos:MODAL.fotos,
+      avariasColeta:col?col.avarias||"":"",fotosColeta:col?(col.fotos||[]).filter(f=>/^data:image\//.test(f)).slice(0,4):[]});
+    if(MODAL&&MODAL.k==="chk"){MODAL.iaChk=analise;MODAL.iaCol=col&&col.numero;pintarIaChk();}
+  }catch(e){toast("A IA não conseguiu analisar",e.message||"","bad");}
+  finally{btn.classList.remove("busy");if(sp)sp.textContent=old;}
+}
+function pintarIaChk(){
+  const el=$("#ia-chk"),a=MODAL&&MODAL.iaChk;if(!el||!a)return;
+  const cor={leve:"p-info",media:"p-warn",grave:"p-bad"},nome={leve:"leve",media:"média",grave:"grave"};
+  const ul=arr=>`<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  el.innerHTML=`<div class="ia-res">${a.resumo?`<p style="margin:0 0 8px">${esc(a.resumo)}</p>`:""}`
+   +(a.avarias.length?`<b>Avarias vistas nas fotos</b><ul>${a.avarias.map(x=>`<li><span class="pill ${cor[x.gravidade]||"p-info"}">${nome[x.gravidade]||x.gravidade}</span>${esc([x.local,x.descricao].filter(Boolean).join(": "))}</li>`).join("")}</ul>`:`<p class="note" style="margin:0 0 8px">Nenhuma avaria visível nas fotos.</p>`)
+   +(a.itensFaltando.length?`<b>Itens para conferir</b>${ul(a.itensFaltando)}`:"")
+   +(a.alertas.length?`<b>Alertas</b>${ul(a.alertas)}`:"")
+   +(MODAL.iaCol?`<p class="note" style="margin:0 0 8px">Comparado com a coleta ${esc(MODAL.iaCol)}.</p>`:"")
+   +(a.avarias.length?`<button type="button" class="btn sm" data-act="ia-chk-add">${I("plus")}Copiar avarias para o checklist</button>`:"")+`</div>`;
+}
+function iaChkAdicionar(){
+  const a=MODAL&&MODAL.iaChk,ta=$("#m-avarias");if(!a||!ta)return;
+  const linhas=a.avarias.map(x=>[x.local,x.descricao].filter(Boolean).join(": ")+(x.gravidade&&x.gravidade!=="leve"?" ("+(x.gravidade==="media"?"média":x.gravidade)+")":"")).filter(l=>l&&!ta.value.includes(l));
+  if(!linhas.length){toast("As avarias já estão no checklist","");return;}
+  ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+linhas.join("\n");toast(linhas.length+" avaria(s) copiada(s)","Confira e salve o checklist.");
+}
 
 /* ================= Eventos ================= */
 document.addEventListener("click",async e=>{
@@ -1135,6 +1358,9 @@ document.addEventListener("click",async e=>{
   if(!t)return;
   const d=t.dataset;
   if(d.selid!==undefined)return;
+  if(d.act==="ia-resumo"){iaResumo(true);return;}
+  if(d.act==="ia-chk"){iaChecklist(t);return;}
+  if(d.act==="ia-chk-add"){iaChkAdicionar();return;}
   if(d.go){e.preventDefault();ir(d.go);return;}
   if(d.sub){S.sub=d.sub;S.selecionar=false;S.sel.clear();render();return;}
   if(t.hasAttribute("data-close")){fechar();return;}
@@ -1170,6 +1396,7 @@ document.addEventListener("click",async e=>{
   else if(a==="notif"){S.notif=!S.notif;renderNotif();}
   else if(a==="tema"){const n=tema()==="dark"?"light":"dark";try{localStorage.setItem(CHAVE_TEMA,n);}catch(_){}aplicarTema(n);render();}
   else if(a==="refresh"){carregar();render();if(chaveSite()){buscarSols(true);sincronizar(true);}else toast("Atualizado","Dados recarregados.");}
+  else if(a&&a.startsWith("per-")){S.dashPer=a.slice(4);render();}
   else if(a==="sync-agora")sincronizar(true);
   else if(a==="ajuda")toast("Como usar","Abra um Acionamento quando o chamado chega. Ao concluir, gere o Serviço. No fim do mês, feche os Lotes por cliente e registre as Notas Fiscais.");
   else if(a==="novo-serv")formServ(null);
@@ -1214,6 +1441,7 @@ document.addEventListener("change",async e=>{
   else if(id==="restore")restaurar(t);
   else if(t.hasAttribute("data-lote-cli")){formLote(null,null,v);}
   else if(t.hasAttribute("data-lote-sv"))loteTot();
+  else if(t.hasAttribute("data-ia-os")){const f=t.files&&t.files[0];t.value="";await lerOsIa(f,t.closest("form"),t.closest("label"));}
   else if(t.hasAttribute("data-pdf")){const f=t.files&&t.files[0];t.value="";await importarPdf(f,t.closest("form"));}
   else if(id==="fotos-in"){const fs=[...t.files].slice(0,8-(MODAL.fotos||[]).length);for(const f of fs){try{MODAL.fotos.push(await reduzir(f));}catch(_){toast("Não foi possível ler a foto","","bad");}}thumbs();t.value="";}
   else if(id==="m-clienteId"&&t.closest("#form-nf")){}
