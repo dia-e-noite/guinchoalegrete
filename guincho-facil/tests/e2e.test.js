@@ -158,7 +158,7 @@ test.after(async () => { await navegador?.close(); servidor?.close(); });
 
 async function abrir(api) {
   const ctx = await navegador.newContext({ ...devices['iPhone 13'], locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: 'block' });
-  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/*', route => {
+  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/*', route => {
     const nome = path.basename(new URL(route.request().url()).pathname).replace('supabase.min.js', 'supabase.js');
     route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(UMD, nome)) });
   });
