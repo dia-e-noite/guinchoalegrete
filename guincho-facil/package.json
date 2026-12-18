@@ -9,7 +9,7 @@
     "dev": "node tests/servidor.js"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "2.45.4",
+    "@supabase/supabase-js": "2.120.1",
     "playwright": "1.63.0"
   }
 }
