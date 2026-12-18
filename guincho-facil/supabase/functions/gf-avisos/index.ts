@@ -4,7 +4,7 @@
 // GF_VAPID_PRIVADA, GF_VAPID_CONTATO (ex.: mailto:contato@appdoguincheiro.com).
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem em toda Edge Function.
 import webpush from 'npm:web-push@3.6.7';
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const resposta = (status: number, corpo: unknown) =>
