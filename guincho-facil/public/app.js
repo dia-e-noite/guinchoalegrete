@@ -3,7 +3,7 @@
 // banco (rpc gf_*), que validam papel, estado e dados. A tela só orienta.
 const { STATUS, ETAPAS, ATIVOS, PROXIMO, ACAO_PRESTADOR, CONDICAO, VEICULO, EQUIPAMENTOS, CAPACIDADE, APROVACAO, OCORRENCIA,
   esc, brl, dataHora, dataCurta, soNum, zapValido, mascaraZap, linkZap, linkMaps, placaValida, valorDigitado,
-  dentroDoPeriodo, totalRegistrado, progressoCadastro, ANTECIPACAO } = window.GF;
+  dentroDoPeriodo, totalRegistrado, progressoCadastro, ANTECIPACAO, placaNormal } = window.GF;
 const CFG = window.GF_CONFIG;
 const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
 const $ = s => document.querySelector(s);
@@ -134,12 +134,13 @@ const IC = {
   cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   celular: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
+  caixa: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
   seta: '<path d="m9 6 6 6-6 6"/>'
 };
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${p}</svg>`;
 function montaNav() {
   const itens = ehGuincho()
-    ? [['inicio', 'Início', IC.casa], ['buscar', 'Buscar', IC.busca], ['rotas', 'Rotas', IC.rota], ['servicos', 'Serviços', IC.caminhao], ['perfil', 'Perfil', IC.user]]
+    ? [['inicio', 'Início', IC.casa], ['buscar', 'Buscar', IC.busca], ['rotas', 'Rotas', IC.rota], ['servicos', 'Serviços', IC.caminhao], ['financeiro', 'Caixa', IC.caixa], ['perfil', 'Perfil', IC.user]]
     : [['inicio', 'Início', IC.casa], ['pedido/novo', 'Pedir', IC.mais], ['pedidos', 'Pedidos', IC.lista], ['perfil', 'Perfil', IC.user]];
   if (S.perfil?.is_admin && !ehGuincho()) itens.splice(3, 0, ['admin', 'Admin', IC.admin]);
   $('#nav').innerHTML = itens.map(([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}${t}<span class="badge" data-b="${h}" hidden></span></a>`).join('');
@@ -202,6 +203,12 @@ async function rota(silencioso) {
     if (a === 'avisos') return await telaAvisos();
     if (a === 'ocorrencias') return await telaOcorrencias();
     if (a === 'ocorrencia') return telaNovaOcorrencia(c || null);
+    if (a === 'financeiro' && b === 'os' && c === 'nova') return telaOsNova();
+    if (a === 'financeiro' && b === 'os' && c) return await telaOs(c);
+    if (a === 'financeiro' && b === 'contas' && c === 'nova') return telaContaNova();
+    if (a === 'financeiro' && b === 'contas' && c) return await telaConta(c);
+    if (a === 'financeiro' && b === 'bancos' && c === 'novo') return telaBancoNovo();
+    if (a === 'financeiro') return await telaFinanceiro(b || 'resumo');
     if (a === 'admin') return await telaAdmin(b || 'indicadores');
     if (a === 'privacidade') { location.href = '/privacidade'; return; }
     location.hash = 'inicio';
@@ -1101,6 +1108,444 @@ function telaNovaOcorrencia(pedidoId) {
     comBotao(e.target.querySelector('button'), async () => {
       try { await rpc('gf_abrir_ocorrencia', { p_pedido: pedidoId, p_tipo: d.tipo, p_descricao: d.descricao }); toast('Ocorrência registrada.'); location.hash = 'ocorrencias'; }
       catch (er) { falha(er); }
+    });
+  };
+}
+
+// ───────────────────────── caixa (controle financeiro) ─────────────────────────
+// Os saldos vêm de gf_saldos(): saldo inicial + serviços recebidos − contas pagas, por conta.
+// A tela não recalcula saldo nem data de pagamento — isso é do banco (gf__os_antes / gf__conta_antes).
+const CAT_CONTA = { caminhao: 'Caminhão', combustivel: 'Combustível', manutencao: 'Manutenção', seguro: 'Seguro',
+  salario: 'Salário', impostos: 'Impostos', aluguel: 'Aluguel', telefone: 'Telefone', pedagio: 'Pedágio', outros: 'Outros' };
+const FORMA_CONTA = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', boleto: 'Boleto', debito: 'Débito', transferencia: 'Transferência', outro: 'Outra' };
+const FORMA_OS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', boleto: 'Boleto', faturado: 'Faturado', transferencia: 'Transferência', outro: 'Outra' };
+const PAGADOR_OS = { particular: 'Particular', seguradora: 'Seguradora', assistencia: 'Assistência 24h', empresa: 'Empresa', colega: 'Colega', outro: 'Outro' };
+const TIPO_BANCO = { banco: 'Banco', caixa: 'Caixa', carteira: 'Carteira' };
+const ST_OS = { a_receber: 'A receber', pago: 'Recebido', cancelada: 'Cancelada' };
+const ST_CONTA = { a_pagar: 'A pagar', pago: 'Pago' };
+const ABAS_CAIXA = [['resumo', 'Resumo'], ['os', 'Serviços'], ['contas', 'Contas'], ['bancos', 'Onde guardo']];
+
+const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const inicioDoMes = () => hojeISO().slice(0, 8) + '01';
+const emDias = n => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 + n * 864e5).toISOString().slice(0, 10);
+const opcoes = (mapa, atual) => Object.entries(mapa).map(([v, t]) =>
+  `<option value="${v}"${v === String(atual) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const soma = (lista, f) => lista.reduce((s, x) => s + Number(f(x) || 0), 0);
+const custoOs = o => Number(o.custo_diesel || 0) + Number(o.custo_pedagio || 0) + Number(o.custo_outros || 0) + Number(o.comissao || 0);
+const venceu = d => !!d && d < hojeISO();
+const pct = n => Number.isFinite(n) ? (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '–';
+// campo de dinheiro: aceita "1.234,56", "1234.56" e "450" (lib.js · valorDigitado)
+const campoValor = (id, nome, rotulo, v, obrig) => `<div><label for="${id}">${esc(rotulo)}</label>
+  <input id="${id}" name="${nome}" inputmode="decimal" placeholder="0,00"${v != null ? ` value="${String(v).replace('.', ',')}"` : ''}${obrig ? ' required' : ''}></div>`;
+function dinheiroDoForm(d, campos) {
+  const out = {};
+  for (const [nome, obrig] of Object.entries(campos)) {
+    const bruto = String(d[nome] ?? '').trim();
+    if (!bruto) { if (obrig) return { erro: 'Informe o valor.' }; out[nome] = 0; continue; }
+    const n = valorDigitado(bruto);
+    if (!Number.isFinite(n) || n < 0) return { erro: 'Valor inválido: ' + bruto };
+    out[nome] = n;
+  }
+  return { valores: out };
+}
+async function bancosAtivos() {
+  return ok(await sb.from('gf_bancos').select('id,nome,tipo,ativo').eq('guincheiro_id', S.user.id).order('criado_em'));
+}
+const seletorBanco = (bancos, atual, rotulo = 'Entrou/saiu de qual conta') => `<div><label for="cxB">${esc(rotulo)}</label>
+  <select id="cxB" name="banco_id"><option value="">Não informar</option>
+  ${bancos.filter(b => b.ativo || b.id === atual).map(b => `<option value="${b.id}"${b.id === atual ? ' selected' : ''}>${esc(b.nome)}</option>`).join('')}</select></div>`;
+
+async function telaFinanceiro(aba) {
+  titulo('Caixa');
+  if (aba === 'resumo') return await caixaResumo(aba);
+  if (aba === 'os') return await caixaServicos(aba);
+  if (aba === 'contas') return await caixaContas(aba);
+  if (aba === 'bancos') return await caixaBancos(aba);
+  location.hash = 'financeiro';
+}
+const abasCaixa = aba => chips('cx', ABAS_CAIXA, aba);
+const ligaAbasCaixa = () => ligaChips('cx', v => { location.hash = 'financeiro/' + v; });
+
+async function caixaResumo(aba) {
+  const [saldos, rOs, rCt] = await Promise.all([
+    rpc('gf_saldos'),
+    sb.from('gf_os').select('valor,status,data,pago_em,vencimento,custo_diesel,custo_pedagio,custo_outros,comissao')
+      .eq('guincheiro_id', S.user.id).neq('status', 'cancelada'),
+    sb.from('gf_contas').select('id,descricao,valor,status,vencimento,pago_em,categoria').eq('guincheiro_id', S.user.id)]);
+  const os = ok(rOs), ct = ok(rCt), mes = inicioDoMes();
+  const recebidoMes = soma(os.filter(x => x.status === 'pago' && x.pago_em >= mes), x => x.valor);
+  const pagoMes = soma(ct.filter(x => x.status === 'pago' && x.pago_em >= mes), x => x.valor);
+  const aReceber = os.filter(x => x.status === 'a_receber');
+  const aPagar = ct.filter(x => x.status === 'a_pagar');
+  const osDoMes = os.filter(x => x.data >= mes);
+  const receitaMes = soma(osDoMes, x => x.valor), custoMes = soma(osDoMes, custoOs);
+  const limite = emDias(7);
+  const proximas = aPagar.filter(x => x.vencimento <= limite).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const atrasadoReceber = aReceber.filter(x => venceu(x.vencimento));
+  const saldoTotal = soma(saldos, x => x.saldo);
+  const sobrou = recebidoMes - pagoMes;
+
+  V.innerHTML = `${abasCaixa(aba)}
+    <div class="resumo">
+      <div><b>${brl(saldoTotal)}</b>saldo somando suas contas${saldos.length ? '' : ' (nenhuma cadastrada)'}</div>
+      <div><b style="color:${sobrou >= 0 ? 'var(--gf-success)' : 'var(--gf-danger, #e5483c)'}">${brl(sobrou)}</b>sobrou no caixa este mês</div>
+    </div>
+    <h3 class="sec-t">Dinheiro andando este mês</h3>
+    <div class="resumo">
+      <div><b>${brl(recebidoMes)}</b>entrou (serviços recebidos)</div>
+      <div><b>${brl(pagoMes)}</b>saiu (contas pagas)</div>
+      <a href="#financeiro/os"><b>${brl(soma(aReceber, x => x.valor))}</b>ainda a receber${atrasadoReceber.length ? ` · <span style="color:#e5483c">${atrasadoReceber.length} atrasado(s)</span>` : ''}</a>
+      <a href="#financeiro/contas"><b>${brl(soma(aPagar, x => x.valor))}</b>ainda a pagar${aPagar.filter(x => venceu(x.vencimento)).length ? ` · <span style="color:#e5483c">${aPagar.filter(x => venceu(x.vencimento)).length} atrasada(s)</span>` : ''}</a>
+    </div>
+    <h3 class="sec-t">Margem dos serviços deste mês</h3>
+    <p style="color:var(--cinza);font-size:14px;margin-top:0">O que os serviços do mês renderam menos o custo lançado em cada um (diesel, pedágio, comissão, outros). É a margem do serviço — não se mistura com as contas pagas acima.</p>
+    <div class="resumo c4">
+      <div><b>${osDoMes.length}</b>serviços</div>
+      <div><b>${brl(receitaMes)}</b>valor</div>
+      <div><b>${brl(custoMes)}</b>custo</div>
+      <div><b>${receitaMes ? pct((receitaMes - custoMes) / receitaMes * 100) : '–'}</b>margem</div>
+    </div>
+    <h3 class="sec-t">Vence nos próximos 7 dias</h3>
+    ${proximas.length ? proximas.map(c => `<a class="item ${venceu(c.vencimento) ? 'quente' : ''}" href="#financeiro/contas/${c.id}">
+      <div style="font:800 18px var(--gf-font)">${esc(c.descricao)}</div>
+      <div class="meta">${brl(c.valor)} · ${esc(CAT_CONTA[c.categoria] || c.categoria)} · vence ${dataCurta(c.vencimento)}</div>
+      ${venceu(c.vencimento) ? '<div class="tags"><span class="tag vm">Atrasada</span></div>' : ''}</a>`).join('')
+    : '<div class="vazio">Nada vencendo nos próximos 7 dias.</div>'}
+    ${saldos.length ? `<h3 class="sec-t">Suas contas</h3>${saldos.map(b => `<div class="item">
+      <div style="font:800 18px var(--gf-font)">${esc(b.nome)} <span class="tag">${esc(TIPO_BANCO[b.tipo] || b.tipo)}</span></div>
+      <div class="meta">Saldo ${brl(b.saldo)} · entrou ${brl(b.entradas)} · saiu ${brl(b.saidas)}</div></div>`).join('')}`
+    : '<div class="vazio">Cadastre onde você guarda o dinheiro (banco, caixa ou carteira) para o saldo aparecer.<br><a href="#financeiro/bancos/novo">Cadastrar agora</a></div>'}
+    <div class="acoes"><button class="btn fant full" id="btCxCsv">Exportar o caixa em planilha</button></div>`;
+  $('#btCxCsv').onclick = () => csv([
+    ...os.map(x => ({ tipo: 'serviço', descricao: '', valor: x.valor, status: ST_OS[x.status], data: x.data, vencimento: x.vencimento, pago_em: x.pago_em, custo: custoOs(x) })),
+    ...ct.map(x => ({ tipo: 'conta', descricao: x.descricao, valor: x.valor, status: ST_CONTA[x.status], data: '', vencimento: x.vencimento, pago_em: x.pago_em, custo: '' }))
+  ], 'caixa');
+  ligaAbasCaixa();
+}
+
+async function caixaServicos(aba) {
+  const f = S.filtros.cxOs || 'a_receber';
+  let q = sb.from('gf_os').select('id,numero,cliente,origem,destino,valor,status,data,vencimento,forma,pagador_tipo')
+    .eq('guincheiro_id', S.user.id).order('data', { ascending: false }).limit(100);
+  if (f !== 'tudo') q = q.eq('status', f);
+  const d = ok(await q);
+  V.innerHTML = `${abasCaixa(aba)}
+    <a class="btn full" href="#financeiro/os/nova">Lançar serviço feito</a>
+    ${chips('cxf', [['a_receber', 'A receber'], ['pago', 'Recebidos'], ['tudo', 'Todos']], f)}
+    ${d.length ? d.map(x => `<a class="item ${x.status === 'a_receber' && venceu(x.vencimento) ? 'quente' : ''}" href="#financeiro/os/${x.id}">
+      <div style="font:800 18px var(--gf-font)">#${x.numero} · ${esc(x.cliente)}</div>
+      ${x.origem || x.destino ? trajeto(x.origem || '—', x.destino || '—') : ''}
+      <div class="meta">${brl(x.valor)} · ${esc(FORMA_OS[x.forma] || x.forma)} · ${esc(PAGADOR_OS[x.pagador_tipo] || x.pagador_tipo)} · ${dataCurta(x.data)}</div>
+      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : x.status === 'cancelada' ? '' : 'am'}">${esc(ST_OS[x.status])}</span>
+        ${x.status === 'a_receber' && x.vencimento ? `<span class="tag ${venceu(x.vencimento) ? 'vm' : ''}">vence ${dataCurta(x.vencimento)}</span>` : ''}</div></a>`).join('')
+    : `<div class="vazio">Nenhum serviço ${f === 'tudo' ? 'lançado' : f === 'pago' ? 'recebido' : 'a receber'}.<br>Lance os serviços que você fez para saber quanto tem a receber.</div>`}`;
+  ligaAbasCaixa();
+  ligaChips('cxf', v => { S.filtros.cxOs = v; rota(); });
+}
+
+function telaOsNova() {
+  titulo('Lançar serviço');
+  bancosAtivos().then(bancos => {
+    V.innerHTML = `<form id="fOs" novalidate>
+      <label for="oc">Quem pagou / vai pagar</label><input id="oc" name="cliente" required minlength="2" maxlength="120" placeholder="Nome do cliente, seguradora ou empresa">
+      <div class="linha2">
+        <div><label for="op">Tipo de pagador</label><select id="op" name="pagador_tipo">${opcoes(PAGADOR_OS, 'particular')}</select></div>
+        <div><label for="od">Data do serviço</label><input id="od" name="data" type="date" value="${hojeISO()}" required></div>
+      </div>
+      <div class="linha2">
+        <div><label for="oo">Saiu de</label><input id="oo" name="origem" list="dlCidades" maxlength="80"></div>
+        <div><label for="ode">Levou para</label><input id="ode" name="destino" list="dlCidades" maxlength="80"></div>
+      </div>
+      <div class="linha2">
+        <div><label for="ov">Veículo</label><input id="ov" name="veiculo" maxlength="80" placeholder="Ex.: Gol prata"></div>
+        <div><label for="opl">Placa</label><input id="opl" name="placa" maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase"></div>
+      </div>
+      <div class="linha2">${campoValor('oval', 'valor', 'Valor cobrado', null, true)}
+        <div><label for="okm">Km rodados</label><input id="okm" name="km" inputmode="decimal" placeholder="0"></div></div>
+      <div class="linha2">
+        <div><label for="of">Forma de pagamento</label><select id="of" name="forma">${opcoes(FORMA_OS, 'pix')}</select></div>
+        <div><label for="ost">Situação</label><select id="ost" name="status">${opcoes({ a_receber: 'A receber', pago: 'Já recebi' }, 'a_receber')}</select></div>
+      </div>
+      <label for="ovenc">Vence em (se for a receber)</label><input id="oven" name="vencimento" type="date">
+      <h3 class="sec-t">Quanto esse serviço custou</h3>
+      <div class="linha2">${campoValor('ocd', 'custo_diesel', 'Diesel', null, false)}${campoValor('ocp', 'custo_pedagio', 'Pedágio', null, false)}</div>
+      <div class="linha2">${campoValor('occ', 'comissao', 'Comissão do motorista', null, false)}${campoValor('oco', 'custo_outros', 'Outros custos', null, false)}</div>
+      <div class="linha2">
+        <div><label for="om">Motorista</label><input id="om" name="motorista" maxlength="80" value="${esc(S.perfil.nome || '')}"></div>
+        ${seletorBanco(bancos, '', 'Caiu em qual conta')}
+      </div>
+      <label for="oob">Observação</label><textarea id="oob" name="obs" maxlength="1000"></textarea>
+      <button class="btn full" style="margin-top:16px">Salvar serviço</button>
+    </form>`;
+    $('#fOs').onsubmit = e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      if (!d.cliente.trim() || d.cliente.trim().length < 2) return toast('Informe quem pagou.', true);
+      const m = dinheiroDoForm(d, { valor: true, custo_diesel: false, custo_pedagio: false, comissao: false, custo_outros: false });
+      if (m.erro) return toast(m.erro, true);
+      if (!placaValida(d.placa)) return toast('Placa inválida. Use o formato ABC1D23.', true);
+      const km = String(d.km || '').trim() ? valorDigitado(d.km) : null;
+      if (km != null && (!Number.isFinite(km) || km < 0 || km > 99999)) return toast('Km inválido.', true);
+      comBotao(e.target.querySelector('button'), async () => {
+        try {
+          const r = ok(await sb.from('gf_os').insert({
+            cliente: d.cliente.trim(), pagador_tipo: d.pagador_tipo, data: d.data,
+            origem: d.origem.trim() || null, destino: d.destino.trim() || null,
+            veiculo: d.veiculo.trim() || null, placa: placaNormal(d.placa) || null, km,
+            valor: m.valores.valor, forma: d.forma, status: d.status, vencimento: d.vencimento || null,
+            custo_diesel: m.valores.custo_diesel, custo_pedagio: m.valores.custo_pedagio,
+            comissao: m.valores.comissao, custo_outros: m.valores.custo_outros,
+            motorista: d.motorista.trim() || null, banco_id: d.banco_id || null, obs: d.obs.trim() || null
+          }).select('id').single());
+          toast('Serviço lançado.'); location.hash = 'financeiro/os/' + r.id;
+        } catch (er) { falha(er, 'Não foi possível salvar o serviço.'); }
+      });
+    };
+  }).catch(telaErro);
+}
+
+async function telaOs(id) {
+  const [x, bancos] = await Promise.all([
+    sb.from('gf_os').select('*').eq('id', id).maybeSingle().then(ok), bancosAtivos()]);
+  if (!x) { V.innerHTML = '<div class="vazio"><h2>Serviço não encontrado</h2><a href="#financeiro/os">Voltar</a></div>'; return; }
+  titulo(`Serviço #${x.numero}`);
+  const custo = custoOs(x), margem = Number(x.valor) - custo;
+  V.innerHTML = `<div class="item quente">
+      <div style="font:800 22px var(--gf-font)">#${x.numero} · ${esc(x.cliente)}</div>
+      ${x.origem || x.destino ? trajeto(x.origem || '—', x.destino || '—') : ''}
+      <div class="meta">${dataCurta(x.data)} · ${esc(PAGADOR_OS[x.pagador_tipo] || x.pagador_tipo)} · ${esc(FORMA_OS[x.forma] || x.forma)}
+        ${x.veiculo ? ' · ' + esc(x.veiculo) : ''}${x.placa ? ' · ' + esc(x.placa) : ''}${x.km ? ' · ' + x.km + ' km' : ''}</div>
+      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : x.status === 'cancelada' ? '' : 'am'}">${esc(ST_OS[x.status])}</span>
+        ${x.pago_em ? `<span class="tag vd">recebido ${dataCurta(x.pago_em)}</span>` : ''}
+        ${x.status === 'a_receber' && x.vencimento ? `<span class="tag ${venceu(x.vencimento) ? 'vm' : ''}">vence ${dataCurta(x.vencimento)}</span>` : ''}
+        ${x.pedido_id ? '<span class="tag az">veio de um pedido do GF</span>' : ''}</div>
+      ${x.obs ? `<div class="meta">${esc(x.obs)}</div>` : ''}</div>
+    <div class="resumo c4">
+      <div><b>${brl(x.valor)}</b>cobrado</div><div><b>${brl(custo)}</b>custo</div>
+      <div><b>${brl(margem)}</b>sobrou</div>
+      <div><b>${Number(x.valor) ? pct(margem / Number(x.valor) * 100) : '–'}</b>margem</div>
+    </div>
+    <div class="acoes">
+      ${x.status === 'a_receber' ? '<button class="btn full" id="btRec">Recebi este serviço</button>' : ''}
+      ${x.status === 'pago' ? '<button class="btn fant full" id="btEstorna">Ainda não recebi (voltar para a receber)</button>' : ''}
+      ${x.status !== 'cancelada' ? '<button class="btn fant full" id="btCanc">Cancelar este serviço</button>' : ''}
+    </div>
+    <h3 class="sec-t">Ajustar valores</h3>
+    <form id="fE" novalidate>
+      <div class="linha2">${campoValor('eval', 'valor', 'Valor cobrado', x.valor, true)}
+        <div><label for="ef">Forma</label><select id="ef" name="forma">${opcoes(FORMA_OS, x.forma)}</select></div></div>
+      <div class="linha2">${campoValor('ecd', 'custo_diesel', 'Diesel', x.custo_diesel, false)}${campoValor('ecp', 'custo_pedagio', 'Pedágio', x.custo_pedagio, false)}</div>
+      <div class="linha2">${campoValor('ecc', 'comissao', 'Comissão', x.comissao, false)}${campoValor('eco', 'custo_outros', 'Outros', x.custo_outros, false)}</div>
+      <div class="linha2"><div><label for="even">Vence em</label><input id="even" name="vencimento" type="date" value="${x.vencimento || ''}"></div>
+        ${seletorBanco(bancos, x.banco_id, 'Conta do dinheiro')}</div>
+      <button class="btn fant full" style="margin-top:12px">Salvar ajustes</button>
+    </form>
+    ${!x.pedido_id ? '<div class="acoes"><button class="btn perigo full" id="btDelOs">Excluir este lançamento</button></div>' : ''}`;
+
+  const mudaStatus = (status, msg) => async e => comBotao(e.currentTarget, async () => {
+    try { ok(await sb.from('gf_os').update({ status }).eq('id', id)); toast(msg); rota(); }
+    catch (er) { falha(er); }
+  });
+  if ($('#btRec')) $('#btRec').onclick = mudaStatus('pago', 'Marcado como recebido.');
+  if ($('#btEstorna')) $('#btEstorna').onclick = mudaStatus('a_receber', 'Voltou para a receber.');
+  if ($('#btCanc')) $('#btCanc').onclick = async () => {
+    if (!await perguntar({ titulo: 'Cancelar este serviço?', texto: 'Ele sai das contas a receber e do saldo.', ok: 'Cancelar serviço' })) return;
+    try { ok(await sb.from('gf_os').update({ status: 'cancelada' }).eq('id', id)); toast('Serviço cancelado.'); rota(); }
+    catch (er) { falha(er); }
+  };
+  $('#fE').onsubmit = e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const m = dinheiroDoForm(d, { valor: true, custo_diesel: false, custo_pedagio: false, comissao: false, custo_outros: false });
+    if (m.erro) return toast(m.erro, true);
+    comBotao(e.target.querySelector('button'), async () => {
+      try {
+        ok(await sb.from('gf_os').update({ ...m.valores, forma: d.forma, vencimento: d.vencimento || null, banco_id: d.banco_id || null }).eq('id', id));
+        toast('Valores salvos.'); rota();
+      } catch (er) { falha(er, 'Não foi possível salvar.'); }
+    });
+  };
+  if ($('#btDelOs')) $('#btDelOs').onclick = async () => {
+    if (!await perguntar({ titulo: 'Excluir este lançamento?', texto: 'Não dá para desfazer.', ok: 'Excluir', perigo: true })) return;
+    try { ok(await sb.from('gf_os').delete().eq('id', id)); toast('Lançamento excluído.'); location.hash = 'financeiro/os'; }
+    catch (er) { falha(er); }
+  };
+}
+
+async function caixaContas(aba) {
+  const f = S.filtros.cxCt || 'a_pagar';
+  let q = sb.from('gf_contas').select('id,descricao,fornecedor,categoria,valor,vencimento,status,pago_em,recorrente')
+    .eq('guincheiro_id', S.user.id).order('vencimento').limit(100);
+  if (f !== 'tudo') q = q.eq('status', f);
+  const d = ok(await q);
+  V.innerHTML = `${abasCaixa(aba)}
+    <a class="btn full" href="#financeiro/contas/nova">Lançar conta a pagar</a>
+    ${chips('cxc', [['a_pagar', 'A pagar'], ['pago', 'Pagas'], ['tudo', 'Todas']], f)}
+    ${d.length ? d.map(x => `<a class="item ${x.status === 'a_pagar' && venceu(x.vencimento) ? 'quente' : ''}" href="#financeiro/contas/${x.id}">
+      <div style="font:800 18px var(--gf-font)">${esc(x.descricao)}</div>
+      <div class="meta">${brl(x.valor)} · ${esc(CAT_CONTA[x.categoria] || x.categoria)}${x.fornecedor ? ' · ' + esc(x.fornecedor) : ''} · vence ${dataCurta(x.vencimento)}</div>
+      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : venceu(x.vencimento) ? 'vm' : 'am'}">${x.status === 'pago' ? 'Paga ' + dataCurta(x.pago_em) : venceu(x.vencimento) ? 'Atrasada' : 'A pagar'}</span>
+        ${x.recorrente ? '<span class="tag">todo mês</span>' : ''}</div></a>`).join('')
+    : `<div class="vazio">Nenhuma conta ${f === 'tudo' ? 'lançada' : f === 'pago' ? 'paga' : 'a pagar'}.<br>Lance as contas do mês para não perder vencimento.</div>`}
+    <div class="acoes"><button class="btn fant full" id="btGerar">Repetir as contas fixas neste mês</button></div>
+    <p style="color:var(--cinza);font-size:14px">As contas marcadas como “todo mês” são copiadas para o mês atual, sem duplicar o que já existe.</p>`;
+  ligaAbasCaixa();
+  ligaChips('cxc', v => { S.filtros.cxCt = v; rota(); });
+  $('#btGerar').onclick = e => comBotao(e.currentTarget, async () => {
+    try {
+      const n = await rpc('gf_gerar_contas_mes', { p_mes: inicioDoMes() });
+      toast(n ? `${n} conta(s) criada(s) para este mês.` : 'Nada novo para criar: as fixas do mês já estão lançadas.');
+      if (n) rota();
+    } catch (er) { falha(er); }
+  });
+}
+
+function telaContaNova() {
+  titulo('Lançar conta');
+  bancosAtivos().then(bancos => {
+    V.innerHTML = `<form id="fC" novalidate>
+      <label for="cd">O que é</label><input id="cd" name="descricao" required minlength="2" maxlength="120" placeholder="Ex.: Parcela do caminhão">
+      <div class="linha2">
+        <div><label for="cc">Categoria</label><select id="cc" name="categoria">${opcoes(CAT_CONTA, 'outros')}</select></div>
+        ${campoValor('cv', 'valor', 'Valor', null, true)}
+      </div>
+      <div class="linha2">
+        <div><label for="cven">Vence em</label><input id="cven" name="vencimento" type="date" value="${hojeISO()}" required></div>
+        <div><label for="cst">Situação</label><select id="cst" name="status">${opcoes({ a_pagar: 'A pagar', pago: 'Já paguei' }, 'a_pagar')}</select></div>
+      </div>
+      <div class="linha2">
+        <div><label for="cfo">Para quem</label><input id="cfo" name="fornecedor" maxlength="120" placeholder="Posto, banco, oficina…"></div>
+        <div><label for="cf">Forma</label><select id="cf" name="forma"><option value="">Não informar</option>${opcoes(FORMA_CONTA, '')}</select></div>
+      </div>
+      ${seletorBanco(bancos, '', 'Sai de qual conta')}
+      <label class="check" style="display:flex;gap:10px;align-items:center;margin:14px 0">
+        <input type="checkbox" id="cr" name="recorrente" style="width:22px;height:22px"> <span>Repete todo mês (conta fixa)</span></label>
+      <label for="cob">Observação</label><textarea id="cob" name="obs" maxlength="1000"></textarea>
+      <button class="btn full" style="margin-top:16px">Salvar conta</button>
+    </form>`;
+    $('#fC').onsubmit = e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      if (!d.descricao.trim() || d.descricao.trim().length < 2) return toast('Diga o que é a conta.', true);
+      const m = dinheiroDoForm(d, { valor: true });
+      if (m.erro) return toast(m.erro, true);
+      if (!d.vencimento) return toast('Informe o vencimento.', true);
+      comBotao(e.target.querySelector('button'), async () => {
+        try {
+          const r = ok(await sb.from('gf_contas').insert({
+            descricao: d.descricao.trim(), categoria: d.categoria, valor: m.valores.valor,
+            vencimento: d.vencimento, status: d.status, fornecedor: d.fornecedor.trim() || null,
+            forma: d.forma || null, banco_id: d.banco_id || null,
+            recorrente: !!d.recorrente, obs: d.obs.trim() || null
+          }).select('id').single());
+          toast('Conta lançada.'); location.hash = 'financeiro/contas/' + r.id;
+        } catch (er) { falha(er, 'Não foi possível salvar a conta.'); }
+      });
+    };
+  }).catch(telaErro);
+}
+
+async function telaConta(id) {
+  const [x, bancos] = await Promise.all([
+    sb.from('gf_contas').select('*').eq('id', id).maybeSingle().then(ok), bancosAtivos()]);
+  if (!x) { V.innerHTML = '<div class="vazio"><h2>Conta não encontrada</h2><a href="#financeiro/contas">Voltar</a></div>'; return; }
+  titulo(x.descricao);
+  V.innerHTML = `<div class="item quente">
+      <div style="font:800 22px var(--gf-font)">${esc(x.descricao)}</div>
+      <div class="meta">${brl(x.valor)} · ${esc(CAT_CONTA[x.categoria] || x.categoria)}${x.fornecedor ? ' · ' + esc(x.fornecedor) : ''} · vence ${dataCurta(x.vencimento)}</div>
+      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : venceu(x.vencimento) ? 'vm' : 'am'}">${x.status === 'pago' ? 'Paga ' + dataCurta(x.pago_em) : venceu(x.vencimento) ? 'Atrasada' : 'A pagar'}</span>
+        ${x.recorrente ? '<span class="tag">todo mês</span>' : ''}${x.forma ? `<span class="tag">${esc(FORMA_CONTA[x.forma])}</span>` : ''}</div>
+      ${x.obs ? `<div class="meta">${esc(x.obs)}</div>` : ''}</div>
+    <div class="acoes">
+      ${x.status === 'a_pagar' ? '<button class="btn full" id="btPg">Paguei esta conta</button>'
+        : '<button class="btn fant full" id="btNPg">Ainda não paguei (voltar para a pagar)</button>'}
+    </div>
+    <h3 class="sec-t">Ajustar</h3>
+    <form id="fCe" novalidate>
+      <div class="linha2">${campoValor('cev', 'valor', 'Valor', x.valor, true)}
+        <div><label for="cevn">Vence em</label><input id="cevn" name="vencimento" type="date" value="${x.vencimento}" required></div></div>
+      <div class="linha2">
+        <div><label for="cec">Categoria</label><select id="cec" name="categoria">${opcoes(CAT_CONTA, x.categoria)}</select></div>
+        <div><label for="cef">Forma</label><select id="cef" name="forma"><option value="">Não informar</option>${opcoes(FORMA_CONTA, x.forma || '')}</select></div>
+      </div>
+      ${seletorBanco(bancos, x.banco_id, 'Sai de qual conta')}
+      <label class="check" style="display:flex;gap:10px;align-items:center;margin:14px 0">
+        <input type="checkbox" name="recorrente" style="width:22px;height:22px"${x.recorrente ? ' checked' : ''}> <span>Repete todo mês</span></label>
+      <button class="btn fant full">Salvar ajustes</button>
+    </form>
+    <div class="acoes"><button class="btn perigo full" id="btDelC">Excluir esta conta</button></div>`;
+  if ($('#btPg')) $('#btPg').onclick = e => comBotao(e.currentTarget, async () => {
+    try { ok(await sb.from('gf_contas').update({ status: 'pago' }).eq('id', id)); toast('Conta marcada como paga.'); rota(); }
+    catch (er) { falha(er); }
+  });
+  if ($('#btNPg')) $('#btNPg').onclick = e => comBotao(e.currentTarget, async () => {
+    try { ok(await sb.from('gf_contas').update({ status: 'a_pagar' }).eq('id', id)); toast('Voltou para a pagar.'); rota(); }
+    catch (er) { falha(er); }
+  });
+  $('#fCe').onsubmit = e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const m = dinheiroDoForm(d, { valor: true });
+    if (m.erro) return toast(m.erro, true);
+    comBotao(e.target.querySelector('button'), async () => {
+      try {
+        ok(await sb.from('gf_contas').update({ valor: m.valores.valor, vencimento: d.vencimento, categoria: d.categoria,
+          forma: d.forma || null, banco_id: d.banco_id || null, recorrente: !!d.recorrente }).eq('id', id));
+        toast('Conta salva.'); rota();
+      } catch (er) { falha(er, 'Não foi possível salvar.'); }
+    });
+  };
+  $('#btDelC').onclick = async () => {
+    if (!await perguntar({ titulo: 'Excluir esta conta?', texto: 'Não dá para desfazer.', ok: 'Excluir', perigo: true })) return;
+    try { ok(await sb.from('gf_contas').delete().eq('id', id)); toast('Conta excluída.'); location.hash = 'financeiro/contas'; }
+    catch (er) { falha(er); }
+  };
+}
+
+async function caixaBancos(aba) {
+  const [bancos, saldos] = await Promise.all([bancosAtivos(), rpc('gf_saldos')]);
+  const porId = Object.fromEntries(saldos.map(s => [s.banco_id, s]));
+  V.innerHTML = `${abasCaixa(aba)}
+    <a class="btn full" href="#financeiro/bancos/novo">Cadastrar onde guardo o dinheiro</a>
+    <p style="color:var(--cinza);font-size:14px">Banco, caixa da empresa ou carteira. O saldo é o valor que você informou no início mais os serviços recebidos, menos as contas pagas naquela conta.</p>
+    ${bancos.length ? bancos.map(b => { const s = porId[b.id]; return `<div class="item ${b.ativo ? '' : 'apagado'}" style="${b.ativo ? '' : 'opacity:.6'}">
+      <div style="font:800 18px var(--gf-font)">${esc(b.nome)} <span class="tag">${esc(TIPO_BANCO[b.tipo] || b.tipo)}</span>${b.ativo ? '' : ' <span class="tag">desativada</span>'}</div>
+      <div class="meta">${s ? `Saldo ${brl(s.saldo)} · entrou ${brl(s.entradas)} · saiu ${brl(s.saidas)}` : 'Sem movimento (conta desativada não entra no saldo)'}</div>
+      <div class="acoes" style="margin-top:10px"><button class="btn fant" data-tog="${b.id}" data-at="${b.ativo ? 1 : 0}">${b.ativo ? 'Desativar' : 'Reativar'}</button></div></div>`; }).join('')
+    : '<div class="vazio">Nenhuma conta cadastrada ainda.</div>'}`;
+  ligaAbasCaixa();
+  V.querySelectorAll('[data-tog]').forEach(bt => bt.onclick = () => comBotao(bt, async () => {
+    try { ok(await sb.from('gf_bancos').update({ ativo: bt.dataset.at !== '1' }).eq('id', bt.dataset.tog)); toast('Conta atualizada.'); rota(); }
+    catch (er) { falha(er); }
+  }));
+}
+
+function telaBancoNovo() {
+  titulo('Nova conta');
+  V.innerHTML = `<form id="fB" novalidate>
+    <label for="bn">Nome</label><input id="bn" name="nome" required minlength="2" maxlength="60" placeholder="Ex.: Sicredi, Caixa da empresa">
+    <div class="linha2">
+      <div><label for="bt">Tipo</label><select id="bt" name="tipo">${opcoes(TIPO_BANCO, 'banco')}</select></div>
+      ${campoValor('bs', 'saldo_inicial', 'Saldo hoje', '0', false)}
+    </div>
+    <label for="bd">Contar a partir de</label><input id="bd" name="data_inicial" type="date" value="${hojeISO()}" required>
+    <p style="color:var(--cinza);font-size:14px">Só os serviços recebidos e as contas pagas a partir dessa data entram neste saldo.</p>
+    <button class="btn full" style="margin-top:16px">Salvar</button>
+  </form>`;
+  $('#fB').onsubmit = e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    if (d.nome.trim().length < 2) return toast('Informe o nome da conta.', true);
+    const bruto = String(d.saldo_inicial || '').trim();
+    const saldo = bruto ? valorDigitado(bruto.replace('-', '')) * (bruto.startsWith('-') ? -1 : 1) : 0;
+    if (!Number.isFinite(saldo)) return toast('Saldo inválido.', true);
+    if (!d.data_inicial) return toast('Informe a data.', true);
+    comBotao(e.target.querySelector('button'), async () => {
+      try {
+        ok(await sb.from('gf_bancos').insert({ guincheiro_id: S.user.id, nome: d.nome.trim(), tipo: d.tipo,
+          saldo_inicial: saldo, data_inicial: d.data_inicial, ativo: true }));
+        toast('Conta cadastrada.'); location.hash = 'financeiro/bancos';
+      } catch (er) { falha(er, 'Não foi possível cadastrar.'); }
     });
   };
 }
