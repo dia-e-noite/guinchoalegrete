@@ -4,10 +4,13 @@
 // $aact_hmlg_ usa o sandbox do Asaas; as outras, produção. O app nunca vê a chave.
 // O cartão é digitado na página segura do Asaas (invoiceUrl); o GF não guarda dados de cartão.
 // Ações: ambiente (admin), status (cliente, guincheiro do pedido ou admin), criar e cancelar (cliente).
+// CORS: só os endereços de ORIGENS. Para liberar um domínio de pré-visualização da Vercel, ponha o
+// endereço exato (https://...vercel.app, sem barra no fim) no segredo ORIGENS_EXTRA, separando por vírgula.
 // A função confere o login ela mesma (auth.getUser), por isso é publicada com verify_jwt desligado.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const ORIGENS = ['https://appdoguincheiro.com', 'https://www.appdoguincheiro.com', 'http://localhost:5173', 'http://localhost:4173'];
+const ORIGENS = ['https://appdoguincheiro.com', 'https://www.appdoguincheiro.com', 'http://localhost:5173', 'http://localhost:4173']
+  .concat((Deno.env.get('ORIGENS_EXTRA') || '').split(',').map((o) => o.trim()).filter(Boolean));
 const KEY = (Deno.env.get('ASAAS_API_KEY') || '').trim();
 const SANDBOX = KEY.startsWith('$aact_hmlg_');
 const ASAAS = SANDBOX ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
@@ -18,7 +21,7 @@ const PODE_PAGAR = ['aceito', 'a_caminho', 'no_local', 'em_transporte', 'conclui
 function cors(req: Request) {
   const o = req.headers.get('origin') || '';
   return {
-    'Access-Control-Allow-Origin': ORIGENS.includes(o) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(o) ? o : ORIGENS[0],
+    'Access-Control-Allow-Origin': ORIGENS.includes(o) ? o : ORIGENS[0],
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json; charset=utf-8',
@@ -170,16 +173,61 @@ Deno.serve(async (req) => {
       await db.from('gf_asaas_clientes').upsert({ perfil_id: user.id, asaas_id: cliente });
     }
 
-    const a = await asaas('/payments', { method: 'POST', body: JSON.stringify({
-      customer: cliente, billingType, value: Math.round(valor * 100) / 100, dueDate: hojeSP(1),
-      description: `Guincho Fácil: ${p.origem} › ${p.destino} · ${p.veiculo}`.slice(0, 500),
-      externalReference: p.id,
-      fine: { value: 0 }, interest: { value: 0 }, // sem multa/juros (o Asaas recusa multa padrão maior que serviços pequenos)
-    }) });
-    const linha = { pedido_id: p.id, cliente_id: p.autor_id, prestador_id: p.prestador_id, valor, metodo, status: 'pendente',
-      asaas_id: a.id, asaas_status: a.status, invoice_url: a.invoiceUrl, vencimento: a.dueDate, pix_payload: null, pago_em: null };
-    const { data: salvo, error } = await db.from('gf_pagamentos').upsert(linha, { onConflict: 'pedido_id' }).select('*').single();
-    if (error) { console.error('gf_pagamentos save', error.message); throw new Falha(500, 'Cobrança criada no Asaas, mas não foi salva. Fale com o suporte.'); }
+    // Reserva a linha ANTES de falar com o Asaas: pedido_id é unique, então de dois toques no
+    // botão (ou duas abas) só uma reserva passa. Sem isso, as duas chamadas criavam cobrança no
+    // Asaas e o upsert guardava só uma: o cliente podia pagar duas vezes o mesmo pedido.
+    const ocupado = 'A cobrança deste pedido está sendo criada. Espere alguns segundos e atualize a tela.';
+    const nova = !x; // sem linha ainda; com linha, aqui só sobra o caso 'cancelado'
+    let linha: any;
+    if (nova) {
+      const r = await db.from('gf_pagamentos').insert({
+        pedido_id: p.id, cliente_id: p.autor_id, prestador_id: p.prestador_id,
+        valor, metodo, status: 'pendente', pix_payload: null, pago_em: null,
+      }).select('*').single();
+      if (r.error) {
+        if (r.error.code === '23505') { // outra chamada chegou primeiro
+          const { data: outra } = await db.from('gf_pagamentos').select('*').eq('pedido_id', p.id).maybeSingle();
+          if (outra?.asaas_id) { const y = await sincroniza(outra); return responde(vista(y, await pixDe(y))); }
+          throw new Falha(409, ocupado);
+        }
+        console.error('gf_pagamentos reserva', r.error.message);
+        throw new Falha(500, 'Não foi possível abrir a cobrança. Tente de novo.');
+      }
+      linha = r.data;
+    } else {
+      // cobrança cancelada antes: reabre a mesma linha, e só se ninguém reabriu primeiro
+      const r = await db.from('gf_pagamentos').update({
+        valor, metodo, status: 'pendente', asaas_id: null, asaas_status: null,
+        invoice_url: null, pix_payload: null, vencimento: null, pago_em: null,
+      }).eq('id', x.id).eq('status', 'cancelado').select('*').maybeSingle();
+      if (r.error) { console.error('gf_pagamentos reabre', r.error.message); throw new Falha(500, 'Não foi possível abrir a cobrança. Tente de novo.'); }
+      if (!r.data) throw new Falha(409, ocupado);
+      linha = r.data;
+    }
+
+    let a: any;
+    try {
+      a = await asaas('/payments', { method: 'POST', body: JSON.stringify({
+        customer: cliente, billingType, value: Math.round(valor * 100) / 100, dueDate: hojeSP(1),
+        description: `Guincho Fácil: ${p.origem} › ${p.destino} · ${p.veiculo}`.slice(0, 500),
+        externalReference: p.id,
+        fine: { value: 0 }, interest: { value: 0 }, // sem multa/juros (o Asaas recusa multa padrão maior que serviços pequenos)
+      }) });
+    } catch (erro) {
+      // sem cobrança no Asaas a reserva não pode travar o pedido: desfaz o que ela reservou
+      // (o gatilho do banco devolve gf_pedidos.pagamento_status ao que era antes)
+      const volta = nova
+        ? db.from('gf_pagamentos').delete().eq('id', linha.id).is('asaas_id', null)
+        : db.from('gf_pagamentos').update({ status: 'cancelado' }).eq('id', linha.id).is('asaas_id', null);
+      const { error: eVolta } = await volta;
+      if (eVolta) console.error('gf_pagamentos reserva presa', linha.id, eVolta.message);
+      throw erro;
+    }
+
+    const { data: salvo, error } = await db.from('gf_pagamentos')
+      .update({ asaas_id: a.id, asaas_status: a.status, invoice_url: a.invoiceUrl, vencimento: a.dueDate })
+      .eq('id', linha.id).select('*').single();
+    if (error) { console.error('gf_pagamentos save', error.message, a.id); throw new Falha(500, 'Cobrança criada no Asaas, mas não foi salva. Fale com o suporte.'); }
     console.log('cobrança criada', p.id, metodo, a.id);
     return responde(vista(salvo, await pixDe(salvo)), 201);
   } catch (e) {

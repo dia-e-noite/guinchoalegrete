@@ -4,7 +4,8 @@
 --   psql -d teste -v ON_ERROR_STOP=1 -f tests/sql/local/stub_retorno_pagamentos.sql
 --   grep -v "create extension if not exists pg_net" supabase/migrations/20261101120000_gf_avisos.sql | psql -d teste -v ON_ERROR_STOP=1
 --   psql -d teste -v ON_ERROR_STOP=1 -f supabase/migrations/20261206120000_gf_retorno_desvio_pagamentos.sql
---   psql -d teste -v ON_ERROR_STOP=1 -f tests/sql/local/retorno_pagamentos.sql   # termina com "TESTES_OK 13" e desfaz tudo
+--   psql -d teste -v ON_ERROR_STOP=1 -f supabase/migrations/20261219130000_gf_pagamento_estorno_reserva.sql
+--   psql -d teste -v ON_ERROR_STOP=1 -f tests/sql/local/retorno_pagamentos.sql   # termina com "TESTES_OK 17" e desfaz tudo
 begin;
 create temp table _ok(n int);
 insert into _ok values (0);
@@ -52,6 +53,14 @@ select pg_temp.ok((select count(*) from net.chamadas) = 1, 'um envio ao celular'
 update public.gf_pagamentos set status = 'pago', asaas_status = 'RECEIVED' where asaas_id = 'pay_1';
 select pg_temp.ok((select count(*) from public.gf_avisos where tipo = 'pagamento') = 2, 'webhook repetido não duplica');
 
+-- 3b) estorno NÃO pode virar 'fora_da_plataforma' (ficava igual a quem nunca cobrou pelo app);
+-- cobrança cancelada, sim: não há mais nada em aberto no app.
+update public.gf_pagamentos set status = 'estornado' where asaas_id = 'pay_1';
+select pg_temp.ok((select pagamento_status from public.gf_pedidos where id = 'b0000000-0000-4000-8000-000000000001') = 'estornado', 'estorno marcado no pedido');
+update public.gf_pagamentos set status = 'cancelado' where asaas_id = 'pay_1';
+select pg_temp.ok((select pagamento_status from public.gf_pedidos where id = 'b0000000-0000-4000-8000-000000000001') = 'fora_da_plataforma', 'cancelado volta a fora da plataforma');
+update public.gf_pagamentos set status = 'pendente' where asaas_id = 'pay_1';
+
 -- 4) permissões: cliente e guincheiro leem; outro não; ninguém do app grava
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001"}', true);
@@ -66,6 +75,12 @@ do $$ begin
 end $$;
 select pg_temp.ok(true, 'app não grava pagamento nem lê clientes Asaas');
 reset role;
+
+-- 5) reserva desfeita: quando o Asaas recusa, a Edge Function apaga a linha que tinha reservado
+-- e o pedido não pode continuar apontando para uma cobrança que não existe.
+select pg_temp.ok((select pagamento_status from public.gf_pedidos where id = 'b0000000-0000-4000-8000-000000000001') = 'cobranca_aberta', 'reserva abre cobrança');
+delete from public.gf_pagamentos where asaas_id = 'pay_1';
+select pg_temp.ok((select pagamento_status from public.gf_pedidos where id = 'b0000000-0000-4000-8000-000000000001') = 'fora_da_plataforma', 'reserva apagada limpa o pedido');
 
 select 'TESTES_OK ' || n from _ok;
 rollback;
