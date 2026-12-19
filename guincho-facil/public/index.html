@@ -25,6 +25,7 @@
 body{background:#F8FAFC;color:#0F172A}
 /* faixa escura só na antecipação, para contraste */
 .btn.zap{color:#fff}
+.jk{margin-top:22px;border:1px solid var(--gf-line-strong);border-radius:18px;padding:18px 20px;display:grid;gap:6px;max-width:620px}.jk b{font-size:18px}.jk span{color:var(--gf-muted);font-size:15px}
 .antecipa{--gf-surface:#0F172A;--gf-card:#16213a;--gf-line:rgba(148,163,184,.18);--gf-line-strong:#334155;--gf-ink:#F8FAFC;--gf-ink-2:#E2E8F0;
   --gf-muted:#CBD5E1;--gf-faint:#94A3B8;--gf-accent:#93C5FD;--gf-accent-line:rgba(96,165,250,.4);--gf-brand-blue:#60A5FA;color:#F8FAFC;color-scheme:dark}
 
@@ -49,9 +50,10 @@ html{scroll-behavior:smooth}
 .antecipa .wrap{position:relative;display:grid;gap:34px}
 .antecipa h2{font-size:clamp(36px,5vw,64px);max-width:15ch}
 .antecipa .lead{font-size:clamp(17px,1.6vw,20px);color:var(--gf-ink-2);max-width:620px;margin:0}
-.relogio{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.relogio strong{font-size:clamp(84px,12vw,150px);line-height:.85;font-weight:800;letter-spacing:-.06em;color:var(--gf-brand-blue);text-shadow:0 0 50px rgba(30,143,255,.35)}
-.relogio span{font-size:clamp(18px,2vw,24px);font-weight:700;max-width:12ch;line-height:1.15}
+.relogio{display:flex;align-items:center;gap:16px;background:rgba(59,130,246,.12);border:1px solid rgba(96,165,250,.35);border-radius:20px;padding:20px 22px}
+.relogio .ri{flex:none;width:52px;height:52px;border-radius:14px;background:#2563EB;display:grid;place-items:center;font-size:26px}
+.relogio b{display:block;font-size:22px;letter-spacing:-.01em}
+.relogio div span{color:var(--gf-muted);font-size:15px}
 .cards3{display:grid;gap:14px}
 .cards3 div{background:rgba(30,41,59,.8);border:1px solid var(--gf-line-strong);border-radius:var(--gf-radius-xl);padding:22px}
 .cards3 b{display:block;font-size:20px;letter-spacing:-.01em;margin-bottom:6px}
@@ -71,8 +73,20 @@ header.top img{height:40px;display:block;background:#0F172A;padding:7px 12px;bor
 /* hero */
 .hero{position:relative;overflow:hidden;min-height:min(100svh,760px);display:flex;align-items:center;
   background:radial-gradient(700px 400px at 90% 10%,#DBEAFE,transparent 60%),linear-gradient(180deg,#fff,#F8FAFC)}
-.hero::before{content:"";position:absolute;right:max(24px,calc((100vw - 1120px)/2 + 24px));top:calc(50% + 20px);transform:translateY(-50%);height:min(400px,32vw);width:min(42vw,540px);
-  border-radius:28px;background:#0F172A url(/assets/hero-real.jpg) 15% 60%/cover no-repeat;box-shadow:0 30px 60px rgba(15,23,42,.18)}
+.cel-hero{justify-self:center;width:300px;height:600px;border:12px solid #0F172A;border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 40px 80px rgba(2,6,23,.35)}
+.cel-hero img{width:100%;display:block}
+/* variantes de cor do topo (escolha) */
+.hv-a .hero{background:radial-gradient(700px 420px at 85% 10%,rgba(59,130,246,.35),transparent 60%),#0F172A}
+.hv-b .hero{background:linear-gradient(160deg,#2563EB,#1E3A8A)}
+.hv-a .hero,.hv-b .hero{color:#fff;--gf-ink:#fff;--gf-ink-2:#E2E8F0;--gf-muted:#CBD5E1;--gf-accent:#93C5FD;--gf-line-strong:rgba(255,255,255,.35)}
+.hv-a .hero h1 em{color:#60A5FA}.hv-b .hero h1 em{color:#BFDBFE}
+.hv-b .hero .btn:not(.fant){background:#fff;color:#1E3A8A;border-color:#fff}
+.hv-a .hero .btn.fant,.hv-b .hero .btn.fant{color:#fff;border-color:rgba(255,255,255,.5)}
+.hv-a .novo,.hv-b .novo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
+.hv-a header.top a.cta-s,.hv-b header.top a.cta-s{color:#fff;border-color:rgba(255,255,255,.4)}
+.hv-a .menu a,.hv-b .menu a{color:#E2E8F0}.hv-a .menu a.dest,.hv-b .menu a.dest{color:#93C5FD}
+.hv-a .selos,.hv-b .selos{color:#E2E8F0}
+.hv-c .hero{background:linear-gradient(180deg,#fff,#EFF6FF)}
 .hero .wrap{position:relative;z-index:1;width:100%;padding-top:108px;padding-bottom:56px;display:grid;gap:28px}
 .eyebrow{font-size:12px;letter-spacing:.28em;color:var(--gf-accent);font-weight:700;text-transform:uppercase;display:inline-flex;align-items:center;gap:10px}
 .eyebrow::before{content:"";width:22px;height:2px;background:currentColor}
@@ -101,8 +115,7 @@ header.top img{height:40px;display:block;background:#0F172A;padding:7px 12px;bor
 }
 @media (max-width:899px){
   .hero{min-height:auto}
-  .hero::before{left:20px;right:20px;top:auto;bottom:28px;transform:none;width:auto;height:calc(62vw);border-radius:22px}
-  .hero .wrap{padding-top:96px;padding-bottom:calc(62vw + 56px);gap:22px}
+  .hero .wrap{padding-top:96px;padding-bottom:48px;gap:22px}
   .hero h1 em{font-style:normal;color:#2563EB}.hero h1{font-size:clamp(32px,9vw,40px);margin:10px 0 14px}
   .hero p.lead{font-size:16px;margin-bottom:20px}
   .acts .btn{flex:1 1 auto}
@@ -119,6 +132,7 @@ section h2{font-size:clamp(32px,4.6vw,56px);line-height:1.02;margin:14px 0 16px}
 .custos div:last-child{border:0}
 .custos span{color:var(--gf-muted)}.custos b{font-weight:700;text-align:right}
 /* faixa profissionais */
+.novo-ret{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--gf-brand-blue);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
 .prof{background:#fff;position:relative;overflow:hidden}
 .duas{display:grid;gap:40px;align-items:center}@media (min-width:900px){.duas{grid-template-columns:1.1fr .9fr}.duas .vitrine{justify-self:end}}
 .barras{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:14px}
@@ -174,10 +188,10 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 @media (max-width:860px){.claro .rede{opacity:.35}section{padding:72px 0}.wrap{padding:0 20px}header.top img{height:28px}.form{padding:22px 18px}}
 </style>
 </head>
-<body>
+<body class="hv-c">
 <header class="top"><div class="wrap">
   <a href="/"><img src="/assets/gf-mark.png" alt="GF · Guincho Fácil"></a>
-  <nav class="menu" aria-label="Seções"><a class="dest" href="#antecipe">Receba na hora</a><a href="#plataforma">A plataforma</a><a href="#profissionais">Para profissionais</a><a href="#motoristas">Para motoristas</a><a href="#contato">Contato</a></nav>
+  <nav class="menu" aria-label="Seções"><a href="#plataforma">A plataforma</a><a href="#profissionais">Para motoristas</a><a href="#motoristas">Para clientes</a><a class="dest" href="#antecipe">JK Invest</a><a href="#contato">Contato</a></nav>
   <a class="cta-s" href="/app">Entrar no app</a>
 </div></header>
 <main>
@@ -197,6 +211,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
         <li>Primeira versão em teste, já funcionando</li><li>Guincheiros conferidos</li><li>Antecipação em até 3 horas</li>
       </ul>
     </div>
+    <div class="cel-hero"><img src="/assets/app-inicio.jpg" alt="Tela inicial do app GF com um pedido no caminho do guincheiro"></div>
   </div>
 </section>
 
@@ -244,7 +259,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
       <p class="lead">Seguradora pagando em 30, 60 dias? Empresa no boleto? Cliente no cartão? Pelo GF, você antecipa o que tem a receber com a JK Invest, securitizadora parceira, e não fica sem caixa para o diesel e a próxima saída.</p>
     </div>
     <div class="lado">
-      <div class="relogio"><strong>3h</strong><span>no máximo para o dinheiro cair depois da aprovação</span></div>
+      <div class="relogio"><span class="ri">⏱</span><div><b>Dinheiro em até 3 horas</b><span>depois da aprovação da JK Invest</span></div></div>
       <div class="cards3" style="margin-top:22px">
         <div><b>Todo mundo pode pedir</b><span>Pessoa física, MEI ou empresa.</span></div>
         <div><b>Seguradora, empresa, cartão ou Pix a prazo</b><span>Só não entram valores pagos por TED.</span></div>
@@ -254,6 +269,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
     <div>
       <div class="acts"><a class="btn" href="/app#servicos/antecipar">Quero antecipar</a>
         <a class="btn zap" target="_blank" rel="noopener" href="https://wa.me/5555996380374?text=Ol%C3%A1%20Bernardo!%20Vim%20pelo%20site%20do%20GF%20e%20quero%20saber%20sobre%20a%20antecipa%C3%A7%C3%A3o%20de%20receb%C3%ADveis.">Falar com Bernardo no WhatsApp</a></div>
+      <div class="jk"><b>Quem é a JK Invest</b><span>A JK Invest ajuda empresas e profissionais a transformar o que têm a receber em dinheiro no caixa. Trabalha com antecipação de recebíveis e CCB, de um jeito simples, rápido e do tamanho de cada negócio. No GF, é ela quem analisa, define a taxa e paga a antecipação, com atendimento direto com o Bernardo no WhatsApp.</span></div>
       <p class="letra" style="margin-top:18px">Análise, taxa e pagamento são feitos pela JK Invest (CNPJ 53.662.389/0001-05). O GF encaminha seu pedido e acompanha com você. Taxas definidas caso a caso, sempre informadas antes da contratação. Sujeito a aprovação.</p>
     </div>
   </div>
@@ -281,16 +297,16 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 
 <section class="prof" id="profissionais" aria-labelledby="t3">
   <div class="wrap duas" style="position:relative"><div>
-    <span class="eyebrow">Para profissionais</span>
+    <span class="eyebrow">Para motoristas</span> <span class="novo-ret">Novo: Anunciar retorno</span>
     <h2 id="t3">Seu retorno vazio pode virar <em>frete.</em></h2>
     <p class="sub">O GF conecta quem está na estrada a quem precisa de transporte no mesmo caminho. Divulgue sua rota e veja o que cabe nela.</p>
     <ul class="barras">
-      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando e com que equipamento.</span></li>
-      <li>Receba pedidos de frete avulso<span>O GF lista os pedidos na sua rota e quantos km cada um desvia.</span></li>
+      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando, com que equipamento e até quantos km aceita desviar.</span></li>
+      <li>Veja o que está no caminho<span>Na aba No caminho, o GF lista os pedidos dentro do seu desvio. Na aba Propostas, acompanha o que você mandou.</span></li>
       <li>Rode mais, perca menos km<span>Você decide o preço e aceita só o que quiser. Acerto direto com o cliente.</span></li>
     </ul>
     <p class="ex">“Saio de Santa Maria para Alegrete hoje às 14h. Plataforma livre.”</p>
-    <div class="acts" style="margin-top:26px"><a class="btn" href="/app">Divulgar minha rota</a></div>
+    <div class="acts" style="margin-top:26px"><a class="btn" href="/app#rotas/nova">Anunciar meu retorno</a></div>
   </div>
   <aside class="vitrine" aria-label="Exemplo de como o GF mostra um pedido no caminho de volta">
       <div class="cab"><span>Seu retorno hoje · 14h</span><span class="exemplo">Exemplo</span></div>
@@ -316,7 +332,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 
 <section class="claro" id="motoristas" aria-labelledby="t4">
   <div class="wrap">
-    <span class="eyebrow">Para motoristas e empresas</span>
+    <span class="eyebrow">Para clientes</span>
     <h2 id="t4">Encontre <em>conexões.</em></h2>
     <p class="sub">Precisa levar um carro, moto, utilitário ou caminhão? Peça uma vez e receba propostas de quem já vai passar por ali.</p>
     <div class="passos">
@@ -404,8 +420,8 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 <footer><div class="wrap">
   <div><img src="/assets/gf-mark.png" alt="GF"><div class="tag">CONEXÕES QUE MOVEM</div></div>
   <div>
-    <nav aria-label="Rodapé"><a href="#antecipe">Antecipação de recebíveis</a><a href="#plataforma">A plataforma</a><a href="#profissionais">Para profissionais</a><a href="#motoristas">Para motoristas</a><a href="#contato">Contato</a><a href="/privacidade">Privacidade</a></nav>
-    <p>GF · Guincho Fácil · Alegrete – RS · <a href="https://instagram.com/guinchofacil.app" target="_blank" rel="noopener" style="color:inherit">@guinchofacil.app</a></p>
+    <nav aria-label="Rodapé"><a href="#plataforma">A plataforma</a><a href="#profissionais">Para motoristas</a><a href="#motoristas">Para clientes</a><a href="#antecipe">JK Invest</a><a href="#contato">Contato</a><a href="/privacidade">Privacidade</a></nav>
+    <p>GF · Guincho Fácil · Alegrete – RS · <a href="https://instagram.com/guinchofacil.app" target="_blank" rel="noopener" style="color:inherit">@guinchofacil.app</a> · <a href="mailto:atendimento@appdoguincheiro.com" style="color:inherit">atendimento@appdoguincheiro.com</a></p>
   </div>
 </div></footer>
 <div class="fixo"><a class="btn" href="/app#pedido/novo">Pedir transporte</a><a class="btn fant" href="/app">Sou guincheiro</a></div>

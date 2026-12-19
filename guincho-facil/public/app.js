@@ -1,9 +1,11 @@
 'use strict';
+// estilo do bloco de pagamento (fica aqui para não precisar mexer no app.html publicado)
+(() => { const st = document.createElement('style'); st.textContent = '.pag{margin-top:12px;padding-top:12px;border-top:1px solid var(--gf-line)}.pag .acoes{margin-top:8px}'; document.head.appendChild(st); })();
 // GF · Guincho Fácil — app (PWA). Toda escrita relevante passa por funções do
 // banco (rpc gf_*), que validam papel, estado e dados. A tela só orienta.
 const { STATUS, ETAPAS, ATIVOS, PROXIMO, ACAO_PRESTADOR, CONDICAO, VEICULO, EQUIPAMENTOS, CAPACIDADE, APROVACAO, OCORRENCIA,
   esc, brl, dataHora, dataCurta, soNum, zapValido, mascaraZap, linkZap, linkMaps, placaValida, valorDigitado,
-  dentroDoPeriodo, totalRegistrado, progressoCadastro, ANTECIPACAO, placaNormal } = window.GF;
+  dentroDoPeriodo, totalRegistrado, progressoCadastro, ANTECIPACAO } = window.GF;
 const CFG = window.GF_CONFIG;
 const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
 const $ = s => document.querySelector(s);
@@ -59,6 +61,8 @@ const ehGuincho = () => S.perfil?.tipo === 'guincheiro';
 const aprovado = () => S.perfil?.aprovacao === 'aprovado';
 const cidadeOk = c => !!GF_CIDADES[c];
 const kmTxt = n => n == null ? '' : `~${n} km`;
+// quanto o guincheiro aceita sair da rota do retorno para pegar um pedido
+const DESVIOS = [10, 20, 30, 50, 80, 100, 150], DESVIO_PADRAO = 50;
 const CONVITE = 'https://wa.me/?text=' + encodeURIComponent('Fala, colega! Tô usando o GF – Guincho Fácil: anuncia a volta e pega frete no caminho, repassa serviço e recebe na hora. Já tá funcionando, te cadastra: https://appdoguincheiro.com/app');
 // valor em destaque sem centavos quando redondo: R$ 380 / R$ 380,50
 const reais = v => v == null ? '' : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -87,6 +91,7 @@ function perguntar({ titulo: t, texto = '', campo = null, ok: okTxt = 'Confirmar
   });
 }
 function mapaRota(origem, destino) {
+  if (mapaGoogle(origem, destino)) return;
   const A = GF_CIDADES[origem], B = GF_CIDADES[destino];
   if (!A || !B) return;
   const desenha = () => {
@@ -106,6 +111,95 @@ function mapaRota(origem, destino) {
   const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   s.onload = desenha; s.onerror = () => { const el = document.getElementById('mapa'); if (el) el.remove(); };
   document.head.appendChild(s);
+}
+// ───────────────────────── pagamento pelo app (Asaas: Pix e cartão) ─────────────────────────
+// Liga quando GF_CONFIG.pagamentoApp = true (depois de cadastrar ASAAS_API_KEY nos segredos do Supabase).
+// Quem fala com o Asaas é a função gf-pagamento; o app só lê gf_pagamentos e chama a função.
+const PAGAVEL = ['aceito', 'a_caminho', 'no_local', 'em_transporte', 'concluido'];
+async function chamaPagamento(body) {
+  const { data, error } = await sb.functions.invoke('gf-pagamento', { body });
+  if (!error) return data;
+  let msg = 'Não foi possível falar com o pagamento agora.', status = error.context?.status;
+  try { msg = (await error.context.json()).error || msg; } catch { /* resposta sem JSON */ }
+  throw Object.assign(new Error(msg), { code: 'P0001', status });
+}
+async function blocoPagamento(p, papel) {
+  const ligado = !!(window.GF_CONFIG && GF_CONFIG.pagamentoApp);
+  if (!PAGAVEL.includes(p.status) || !(Number(p.valor_combinado) > 0)) return '';
+  let pag = null;
+  try { pag = ok(await sb.from('gf_pagamentos').select('status,metodo,valor,invoice_url,pago_em').eq('pedido_id', p.id).maybeSingle()); }
+  catch { pag = null; } // tabela ainda não publicada: segue como pagamento direto
+  if (pag?.status === 'pago') return `<div class="pag"><span class="tag vd">Pago pelo app · ${pag.metodo === 'pix' ? 'Pix' : 'cartão'}</span>
+    <span style="color:var(--cinza);font-size:14px"> ${brl(pag.valor)} em ${dataHora(pag.pago_em)}</span></div>`;
+  if (papel === 'prestador') return pag?.status === 'pendente'
+    ? '<div class="pag"><span class="tag am">Cliente com cobrança aberta no app</span></div>' : '';
+  if (pag?.status === 'estornado') return '<div class="pag"><span class="tag vm">Pagamento estornado</span> <span style="color:var(--cinza);font-size:14px">Fale com o suporte.</span></div>';
+  if (!ligado) return '';
+  if (pag?.status === 'pendente') return `<div class="pag" id="pagBloco"><b>Cobrança aberta: ${brl(pag.valor)} no ${pag.metodo === 'pix' ? 'Pix' : 'cartão'}</b>
+    <div class="acoes"><button class="btn full" id="btPagVer">${pag.metodo === 'pix' ? 'Ver Pix copia e cola' : 'Pagar com cartão'}</button>
+    <button class="btn fant full" id="btPagTroca">Trocar para ${pag.metodo === 'pix' ? 'cartão' : 'Pix'}</button>
+    <button class="btn fant full" id="btPagCanc">Cancelar cobrança</button></div></div>`;
+  return `<div class="pag" id="pagBloco"><b>Pagar pelo app</b>
+    <p style="color:var(--cinza);font-size:14px;margin:4px 0 10px">Pix ou cartão, com recibo. Se preferir, combine o pagamento direto com o guincheiro.</p>
+    <div class="acoes"><button class="btn full" data-pagar="pix">Pagar ${brl(p.valor_combinado)} no Pix</button>
+    <button class="btn fant full" data-pagar="cartao">Pagar no cartão</button></div></div>`;
+}
+function mostraCobranca(r) {
+  if (r.status === 'pago') { toast('Pagamento confirmado.'); return rota(); }
+  if (r.metodo === 'cartao' && r.invoice_url) {
+    const w = window.open(r.invoice_url, '_blank', 'noopener');
+    if (!w) location.href = r.invoice_url; // navegador bloqueou a janela
+    return;
+  }
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h2 style="font-size:26px">Pix de ${brl(r.valor)}</h2>
+    ${r.pix?.imagem ? `<img alt="QR Code do Pix" src="data:image/png;base64,${esc(r.pix.imagem)}" style="width:220px;height:220px;display:block;margin:0 auto">` : ''}
+    <label for="pixCC">Pix copia e cola</label><textarea id="pixCC" readonly rows="4">${esc(r.pix?.copia_cola || '')}</textarea>
+    <p style="color:var(--cinza);font-size:14px">Pague no app do seu banco. Depois de pagar, feche esta janela: a confirmação aparece no pedido.</p>
+    <div class="acoes"><button class="btn" type="button" id="btCopiaPix">Copiar código</button><button class="btn fant" value="ok">Fechar</button></div></form>`;
+  d.onclose = () => rota(true);
+  d.returnValue = ''; d.showModal();
+  $('#btCopiaPix').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#pixCC').value); toast('Código copiado.'); }
+    catch { $('#pixCC').select(); toast('Selecione e copie o código.'); }
+  };
+}
+function ligaPagamento(p) {
+  const criar = async (bt, metodo) => comBotao(bt, async () => {
+    try { mostraCobranca(await chamaPagamento({ acao: 'criar', pedido_id: p.id, metodo })); rota(true); }
+    catch (er) {
+      if (er.status !== 422) return falha(er);
+      const doc = await perguntar({ titulo: 'CPF ou CNPJ de quem paga', texto: 'Pedido só no primeiro pagamento, para emitir a cobrança no Asaas. O GF não guarda esse número.',
+        campo: { label: 'CPF ou CNPJ', obrigatorio: true }, ok: 'Continuar' });
+      if (!doc) return;
+      try { mostraCobranca(await chamaPagamento({ acao: 'criar', pedido_id: p.id, metodo, cpf_cnpj: doc })); rota(true); }
+      catch (er2) { falha(er2); }
+    }
+  });
+  V.querySelectorAll('[data-pagar]').forEach(b => b.onclick = () => criar(b, b.dataset.pagar));
+  if ($('#btPagVer')) $('#btPagVer').onclick = e => comBotao(e.currentTarget, async () => {
+    try { mostraCobranca(await chamaPagamento({ acao: 'status', pedido_id: p.id })); } catch (er) { falha(er); }
+  });
+  if ($('#btPagTroca')) $('#btPagTroca').onclick = e => {
+    const atual = $('#btPagVer').textContent.includes('Pix') ? 'pix' : 'cartao';
+    criar(e.currentTarget, atual === 'pix' ? 'cartao' : 'pix');
+  };
+  if ($('#btPagCanc')) $('#btPagCanc').onclick = async e => {
+    if (!await perguntar({ titulo: 'Cancelar a cobrança?', texto: 'Você pode gerar outra depois ou pagar direto ao guincheiro.', ok: 'Cancelar cobrança', perigo: true })) return;
+    comBotao(e.currentTarget, async () => {
+      try { await chamaPagamento({ acao: 'cancelar', pedido_id: p.id }); toast('Cobrança cancelada.'); rota(); } catch (er) { falha(er); }
+    });
+  };
+}
+// mapa do pedido: Google Maps (com a chave pública restrita ao domínio) ou, sem chave, o mapa aberto
+function mapaGoogle(origem, destino) {
+  const k = window.GF_CONFIG && GF_CONFIG.googleMapsKey;
+  const el = document.getElementById('mapa');
+  if (!k || !el) return false;
+  const q = c => encodeURIComponent(c + ', RS, Brasil');
+  el.innerHTML = `<iframe title="Rota de ${esc(origem)} até ${esc(destino)} no Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+    style="border:0;width:100%;height:100%;border-radius:inherit" src="https://www.google.com/maps/embed/v1/directions?key=${encodeURIComponent(k)}&origin=${q(origem)}&destination=${q(destino)}&mode=driving&language=pt-BR&region=BR"></iframe>`;
+  return true;
 }
 // atualização automática enquanto a tela está aberta e ninguém está digitando
 function aoVivo(segundos = 30) {
@@ -134,13 +228,13 @@ const IC = {
   cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   celular: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
-  caixa: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
-  seta: '<path d="m9 6 6 6-6 6"/>'
+  seta: '<path d="m9 6 6 6-6 6"/>',
+  carteira: '<path d="M3 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>'
 };
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${p}</svg>`;
 function montaNav() {
   const itens = ehGuincho()
-    ? [['inicio', 'Início', IC.casa], ['buscar', 'Buscar', IC.busca], ['rotas', 'Rotas', IC.rota], ['servicos', 'Serviços', IC.caminhao], ['financeiro', 'Caixa', IC.caixa], ['perfil', 'Perfil', IC.user]]
+    ? [['inicio', 'Início', IC.casa], ['buscar', 'Buscar', IC.busca], ['rotas', 'Rotas', IC.rota], ['servicos', 'Serviços', IC.caminhao], ['ganhos', 'Ganhos', IC.carteira], ['perfil', 'Perfil', IC.user]]
     : [['inicio', 'Início', IC.casa], ['pedido/novo', 'Pedir', IC.mais], ['pedidos', 'Pedidos', IC.lista], ['perfil', 'Perfil', IC.user]];
   if (S.perfil?.is_admin && !ehGuincho()) itens.splice(3, 0, ['admin', 'Admin', IC.admin]);
   $('#nav').innerHTML = itens.map(([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}${t}<span class="badge" data-b="${h}" hidden></span></a>`).join('');
@@ -149,6 +243,7 @@ function montaNav() {
 function marcaNav(r) {
   let base = r.split('/')[0] || 'inicio';
   if (['rota', 'caminhoes', 'caminhao'].includes(base)) base = 'rotas';
+  if (['os', 'conta', 'banco', 'recibo'].includes(base)) base = 'ganhos';
   document.querySelectorAll('#nav a').forEach(a => {
     const on = a.dataset.r.split('/')[0] === base || (a.dataset.r === 'pedido/novo' && r === 'pedido/novo');
     a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -193,22 +288,21 @@ async function rota(silencioso) {
     if (a === 'rotas' && b === 'nova') return telaNovaRota();
     if (a === 'rotas') return await telaRotas();
     if (a === 'rota') return await telaRota(b);
-    if (a === 'vistoria' && b === 'nova') return await telaVistoriaNova(c);
+    if (a === 'vistoria' && b === 'nova') return await telaVistoriaNova(c, h.split('/')[3] === 'entrega' ? 'entrega' : 'retirada');
     if (a === 'vistoria') return await telaVistoria(b);
     if (a === 'caminhoes' && b === 'novo') return telaNovoCaminhao();
     if (a === 'caminhoes') return await telaCaminhoes();
     if (a === 'caminhao') return await telaCaminhao(b);
     if (a === 'servicos') return await telaServicos();
+    if (a === 'os') return await telaOS(b);
+    if (a === 'conta') return await telaConta(b);
+    if (a === 'ganhos') return await telaGanhos();
+    if (a === 'banco') return await telaBanco(b);
+    if (a === 'recibo') return await telaRecibo(b);
     if (a === 'perfil') return telaPerfil(false);
     if (a === 'avisos') return await telaAvisos();
     if (a === 'ocorrencias') return await telaOcorrencias();
     if (a === 'ocorrencia') return telaNovaOcorrencia(c || null);
-    if (a === 'financeiro' && b === 'os' && c === 'nova') return telaOsNova();
-    if (a === 'financeiro' && b === 'os' && c) return await telaOs(c);
-    if (a === 'financeiro' && b === 'contas' && c === 'nova') return telaContaNova();
-    if (a === 'financeiro' && b === 'contas' && c) return await telaConta(c);
-    if (a === 'financeiro' && b === 'bancos' && c === 'novo') return telaBancoNovo();
-    if (a === 'financeiro') return await telaFinanceiro(b || 'resumo');
     if (a === 'admin') return await telaAdmin(b || 'indicadores');
     if (a === 'privacidade') { location.href = '/privacidade'; return; }
     location.hash = 'inicio';
@@ -490,7 +584,7 @@ async function inicioGuincheiro() {
     sb.from('gf_propostas').select('id', { count: 'exact', head: true }).eq('guincheiro_id', S.user.id).eq('status', 'enviada'),
     sb.from('gf_pedidos').select('id,origem,destino,veiculo,status,valor_combinado,nota,concluido_em').eq('prestador_id', S.user.id)
       .or(`status.in.(${ATIVOS.join(',')}),concluido_em.gte.${inicioMes.toISOString()}`).order('atualizado_em', { ascending: false }).limit(200),
-    sb.from('gf_retornos').select('id,origem,destino,saida').eq('guincheiro_id', S.user.id).eq('status', 'ativo')
+    sb.from('gf_retornos').select('id,origem,destino,saida,desvio_km').eq('guincheiro_id', S.user.id).eq('status', 'ativo')
       .gte('saida', new Date(Date.now() - 864e5).toISOString()).order('saida').limit(5),
     numerosRede()]);
   const meus = ok(meusR), rotas = ok(retR); ok(propsR);
@@ -500,8 +594,7 @@ async function inicioGuincheiro() {
   const perto = abertos.filter(p => p.dist != null && p.dist <= Number(S.raio)).sort((a, b) => a.dist - b.dist);
   const destaque = perto[0];
   const rotaAtual = rotas[0];
-  const naRota = rotaAtual ? abertos.map(p => ({ ...p, desvio: GF_GEO.desvio(rotaAtual.origem, rotaAtual.destino, p.origem, p.destino) }))
-    .filter(p => p.desvio != null && p.desvio <= 120).sort((a, b) => a.desvio - b.desvio) : [];
+  const naRota = rotaAtual ? naRotaDe(rotaAtual, abertos) : [];
   const etapa = st => ETAPAS.indexOf(st); // aceito 1 … em_transporte 4
   V.innerHTML = `${blocoInstalar()}
     <label class="disp ${S.perfil.disponivel ? 'on' : ''}"><span><b>${S.perfil.disponivel ? 'Disponível para serviços' : 'Indisponível'}</b>
@@ -519,7 +612,7 @@ async function inicioGuincheiro() {
         <div class="etapas">${[1, 2, 3, 4].map(i => `<i class="${i <= etapa(p.status) ? 'f' : ''}"></i>`).join('')}</div>
         <button class="btn full grande" data-av="${p.id}" data-st="${PROXIMO[p.status]}">${ACAO_PRESTADOR[p.status]}</button>
         ${['a_caminho', 'no_local'].includes(p.status) ? `<a class="btn fant full" style="margin-top:8px" href="#vistoria/nova/${p.id}">Vistoria do veículo</a>` : ''}</div>`).join('')}
-    ${rotaAtual ? `<div class="sec-l"><h3 class="sec-t">No meu caminho</h3><a href="#rota/${rotaAtual.id}">${esc(rotaAtual.origem)} › ${esc(rotaAtual.destino)} · ${dataHora(rotaAtual.saida)}</a></div>
+    ${rotaAtual ? `<div class="sec-l"><h3 class="sec-t">No meu caminho</h3><a href="#rota/${rotaAtual.id}">${esc(rotaAtual.origem)} › ${esc(rotaAtual.destino)} · ${dataHora(rotaAtual.saida)} · desvio até ${rotaAtual.desvio_km ?? DESVIO_PADRAO} km</a></div>
       ${naRota.length ? naRota.slice(0, 4).map(p => `<a class="linha-ped" href="#pedido/${p.id}"><span><b>${esc(p.origem)} › ${esc(p.destino)}</b>
         <small>${esc(p.veiculo)} · ${p.desvio <= 5 ? 'no caminho' : '+' + p.desvio + ' km'}</small></span><em>${p.valor_oferecido ? reais(p.valor_oferecido) : 'a combinar'}</em></a>`).join('')
         : '<div class="vazio">Nenhum pedido na sua rota ainda. Ela fica ativa: quando aparecer um, você recebe aviso.</div>'}`
@@ -573,12 +666,12 @@ async function telaRotas() {
   if (!aprovado()) { V.innerHTML = blocoProgresso(); return; }
   const [minhas, rede] = await Promise.all([
     sb.from('gf_retornos').select('*').eq('guincheiro_id', S.user.id).order('saida', { ascending: false }).limit(50),
-    sb.from('gf_retornos').select('id,origem,destino,saida,equipamento,sentido,vagas,g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade)')
+    sb.from('gf_retornos').select('id,origem,destino,saida,equipamento,sentido,vagas,desvio_km,g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade)')
       .neq('guincheiro_id', S.user.id).eq('status', 'ativo').gte('saida', new Date(Date.now() - 864e5).toISOString()).order('saida').limit(50)]);
   const m = ok(minhas), r = ok(rede);
   const card = (x, meu) => `<a class="item ${x.status === 'ativo' || !meu ? 'quente' : ''}" href="#rota/${x.id}">
     ${trajeto(x.origem, x.destino)}
-    <div class="meta">${dataHora(x.saida)} · ${esc(x.equipamento)} · ${x.vagas} vaga${x.vagas > 1 ? 's' : ''}${!meu && x.g ? ' · ' + esc(x.g.nome) : ''}</div>
+    <div class="meta">${dataHora(x.saida)} · ${esc(x.equipamento)} · ${x.vagas} vaga${x.vagas > 1 ? 's' : ''} · desvia até ${x.desvio_km ?? DESVIO_PADRAO} km${!meu && x.g ? ' · ' + esc(x.g.nome) : ''}</div>
     <div class="tags"><span class="tag ${x.sentido === 'retorno' ? 'am' : ''}">${x.sentido === 'retorno' ? 'Retorno' : 'Ida'}</span>
       ${meu ? `<span class="tag">${x.status === 'ativo' ? 'Ativa' : 'Encerrada'}</span>` : ''}</div></a>`;
   V.innerHTML = `${abasParceiros('rotas')}<a class="btn full" href="#rotas/nova">Anunciar rota ou vaga no caminhão</a>
@@ -621,6 +714,9 @@ function telaNovaRota() {
       <div><label for="rq">Equipamento livre</label><select id="rq" name="equipamento">${EQUIPAMENTOS.map(e => `<option ${S.perfil.equipamento === e ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
       <div><label for="rv">Vagas</label><input id="rv" name="vagas" type="number" min="1" max="12" value="1" required></div>
     </div>
+    <label for="rk">Aceito desviar até</label>
+    <select id="rk" name="desvio_km">${DESVIOS.map(k => `<option value="${k}" ${k === DESVIO_PADRAO ? 'selected' : ''}>${k} km da rota</option>`).join('')}</select>
+    <p style="color:var(--cinza);font-size:14px;margin:6px 0 0">Quanto você topa sair do caminho para pegar um serviço. O GF só mostra os pedidos dentro desse desvio.</p>
     <label for="rb">Observação (opcional)</label><textarea id="rb" name="obs" maxlength="500" placeholder="Ex.: plataforma livre, aceito até 2 veículos leves"></textarea>
     <button class="btn full" style="margin-top:16px">Anunciar e ver pedidos na rota</button>
   </form>`;
@@ -630,34 +726,40 @@ function telaNovaRota() {
     if (d.origem === d.destino) return toast('Origem e destino precisam ser diferentes.', true);
     const vagas = parseInt(d.vagas, 10); if (!(vagas >= 1 && vagas <= 12)) return toast('Vagas entre 1 e 12.', true);
     if (!d.saida) return toast('Informe a saída.', true);
+    const desvio = parseInt(d.desvio_km, 10); if (!DESVIOS.includes(desvio)) return toast('Escolha quanto aceita desviar.', true);
     comBotao(e.target.querySelector('button'), async () => {
       try {
         const r = ok(await sb.from('gf_retornos').insert({ guincheiro_id: S.user.id, sentido: d.sentido, origem: d.origem, destino: d.destino,
-          saida: new Date(d.saida).toISOString(), equipamento: d.equipamento, vagas, obs: d.obs.trim() || null }).select('id').single());
-        toast('Rota anunciada.'); location.hash = 'rota/' + r.id;
+          saida: new Date(d.saida).toISOString(), equipamento: d.equipamento, vagas, desvio_km: desvio, obs: d.obs.trim() || null }).select('id').single());
+        toast('Retorno anunciado.'); S.abaRota = 'caminho'; location.hash = 'rota/' + r.id;
       } catch (er) { falha(er, 'Não foi possível anunciar a rota.'); }
     });
   };
 }
+// pedidos abertos que cabem no desvio aceito do retorno (do menor para o maior desvio)
+function naRotaDe(r, pedidos) {
+  const lim = r.desvio_km ?? DESVIO_PADRAO;
+  return pedidos.map(p => ({ ...p, desvio: GF_GEO.desvio(r.origem, r.destino, p.origem, p.destino) }))
+    .filter(p => p.desvio != null && p.desvio <= lim).sort((a, b) => a.desvio - b.desvio);
+}
+const ABAS_ROTA = [['retorno', 'Retorno'], ['caminho', 'No caminho'], ['propostas', 'Propostas']];
 async function telaRota(id) {
   const r = ok(await sb.from('gf_retornos').select('*, g:gf_perfis!gf_retornos_guincheiro_id_fkey(nome,cidade,empresa)').eq('id', id).maybeSingle());
   if (!r) { V.innerHTML = '<div class="vazio"><h2>Rota não encontrada</h2><a href="#rotas">Voltar</a></div>'; return; }
   titulo(r.origem + ' › ' + r.destino);
   const meu = r.guincheiro_id === S.user.id;
-  const lista = (await pedidosAbertos()).map(p => ({ ...p, desvio: GF_GEO.desvio(r.origem, r.destino, p.origem, p.destino) }))
-    .filter(p => p.desvio != null && p.desvio <= 120).sort((a, b) => a.desvio - b.desvio);
-  V.innerHTML = `<div class="item quente">${trajeto(r.origem, r.destino)}
+  const lim = r.desvio_km ?? DESVIO_PADRAO;
+  const resumo = `<div class="item quente">${trajeto(r.origem, r.destino)}
     <div class="meta">${r.sentido === 'retorno' ? 'Retorno' : 'Ida'} · ${dataHora(r.saida)} · ${esc(r.equipamento)} · ${r.vagas} vaga(s) · ${kmTxt(GF_GEO.km(r.origem, r.destino))}</div>
+    <div class="meta">Aceita desviar até <b>${lim} km</b> da rota</div>
     ${!meu && r.g ? `<div class="meta">${esc(r.g.nome)}${r.g.empresa ? ' · ' + esc(r.g.empresa) : ''} · ${esc(r.g.cidade)}</div>` : ''}
-    ${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ''}</div>
-    ${meu ? `<h3 class="sec-t">Pedidos que cabem na rota (${lista.length})</h3>
-      ${lista.length ? lista.map(p => cardPedidoAberto(p, `desvio ~${p.desvio} km`)).join('') : '<div class="vazio">Nenhum pedido aberto nessa rota agora.<br>Deixe a rota ativa: novos pedidos aparecem aqui.</div>'}
-      <div class="acoes"><button class="btn fant full" id="btEnc">${r.status === 'ativo' ? 'Encerrar rota' : 'Reativar rota'}</button>
-      <button class="btn perigo full" id="btDel">Excluir rota</button></div>` : `${r.status === 'ativo' ? `<div class="acoes"><button class="btn full" id="btMandar">Mandar veículo nessa vaga</button>
+    ${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ''}</div>`;
+
+  if (!meu) {
+    V.innerHTML = resumo + (r.status === 'ativo' ? `<div class="acoes"><button class="btn full" id="btMandar">Mandar veículo nessa vaga</button>
       <button class="btn zap full" id="btZapParc">Chamar ${esc((r.g?.nome || 'colega').split(' ')[0])} no WhatsApp</button></div>
       <p style="color:var(--cinza);font-size:14px">“Mandar veículo” abre um repasse já com a rota preenchida. O colega recebe o aviso e manda a proposta; o valor e a entrega vocês combinam pelo WhatsApp.</p>`
-      : '<div class="vazio">Esta vaga foi encerrada.</div>'}`}`;
-  if (!meu) {
+      : '<div class="vazio">Esta vaga foi encerrada.</div>');
     if (r.status !== 'ativo') return;
     $('#btMandar').onclick = () => {
       S.prefill = { origem: r.origem, destino: r.destino, data: r.saida.slice(0, 10),
@@ -667,14 +769,50 @@ async function telaRota(id) {
     };
     return botaoParceiro('vaga', r.id, `Vi sua vaga ${r.origem} › ${r.destino} (saída ${dataHora(r.saida)}) e tenho um veículo para mandar.`);
   }
+
+  // meu retorno: abas Retorno / No caminho / Propostas
+  const aba = ABAS_ROTA.some(([v]) => v === S.abaRota) ? S.abaRota : 'retorno';
+  const [abertos, propsR] = await Promise.all([pedidosAbertos(),
+    sb.from('gf_propostas').select('id,valor,status,atualizado_em,p:gf_pedidos(id,origem,destino,veiculo,status)')
+      .eq('guincheiro_id', S.user.id).gte('atualizado_em', new Date(new Date(r.criado_em).getTime() - 864e5).toISOString())
+      .order('atualizado_em', { ascending: false }).limit(100)]);
+  const lista = naRotaDe(r, abertos);
+  const props = ok(propsR).filter(x => x.p && GF_GEO.desvio(r.origem, r.destino, x.p.origem, x.p.destino) <= lim);
+  const nomes = { retorno: 'Retorno', caminho: `No caminho (${lista.length})`, propostas: `Propostas (${props.length})` };
+  let html = chips('abaRota', ABAS_ROTA.map(([v]) => [v, nomes[v]]), aba);
+  if (aba === 'retorno') {
+    html += resumo + `<label for="rkEd">Aceito desviar até</label>
+      <select id="rkEd">${DESVIOS.map(k => `<option value="${k}" ${k === lim ? 'selected' : ''}>${k} km da rota</option>`).join('')}</select>
+      <div class="acoes"><button class="btn fant full" id="btEnc">${r.status === 'ativo' ? 'Encerrar retorno' : 'Reativar retorno'}</button>
+      <button class="btn perigo full" id="btDel">Excluir retorno</button></div>`;
+  } else if (aba === 'caminho') {
+    html += `<p style="color:var(--cinza);font-size:15px;margin-top:0">Pedidos abertos até ${lim} km fora da sua rota, do menor desvio para o maior. Atualiza sozinho.</p>`
+      + (lista.length ? lista.map(p => cardPedidoAberto(p, p.desvio <= 5 ? 'no caminho' : `desvio ~${p.desvio} km`)).join('')
+        : `<div class="vazio">Nenhum pedido aberto até ${lim} km da rota agora.<br>Deixe o retorno ativo: novos pedidos aparecem aqui${lim < 100 ? ', ou aumente o desvio na aba Retorno' : ''}.</div>`);
+  } else {
+    const rot = { enviada: 'Aguardando o cliente', aceita: 'Aceita', recusada: 'Não escolhida', cancelada: 'Retirada' };
+    html += `<p style="color:var(--cinza);font-size:15px;margin-top:0">Propostas que você mandou para pedidos nesta rota.</p>`
+      + (props.length ? props.map(x => `<a class="item ${x.status === 'aceita' ? 'quente' : ''}" href="#pedido/${x.p.id}">
+        ${trajeto(x.p.origem, x.p.destino)}<div class="meta">${esc(x.p.veiculo)} · ${brl(x.valor)} · ${dataHora(x.atualizado_em)}</div>
+        <div class="tags"><span class="tag ${x.status === 'aceita' ? 'vd' : x.status === 'recusada' ? 'vm' : ''}">${rot[x.status] || esc(x.status)}</span></div></a>`).join('')
+        : '<div class="vazio">Nenhuma proposta ainda. Abra um pedido em “No caminho” e mande seu valor.</div>');
+  }
+  V.innerHTML = html;
+  ligaChips('abaRota', v => { S.abaRota = v; rota(); });
   aoVivo();
+  if (aba !== 'retorno') return;
+  $('#rkEd').onchange = async e => {
+    const el = e.currentTarget, v = parseInt(el.value, 10);
+    try { ok(await sb.from('gf_retornos').update({ desvio_km: v }).eq('id', id)); toast(`Desvio de até ${v} km salvo.`); rota(true); }
+    catch (er) { el.value = String(lim); falha(er); }
+  };
   $('#btEnc').onclick = e => comBotao(e.currentTarget, async () => {
-    try { ok(await sb.from('gf_retornos').update({ status: r.status === 'ativo' ? 'encerrado' : 'ativo' }).eq('id', id)); toast('Rota atualizada.'); rota(); }
+    try { ok(await sb.from('gf_retornos').update({ status: r.status === 'ativo' ? 'encerrado' : 'ativo' }).eq('id', id)); toast('Retorno atualizado.'); rota(); }
     catch (er) { falha(er); }
   });
   $('#btDel').onclick = async () => {
-    if (!await perguntar({ titulo: 'Excluir esta rota?', ok: 'Excluir', perigo: true })) return;
-    try { ok(await sb.from('gf_retornos').delete().eq('id', id)); toast('Rota excluída.'); location.hash = 'rotas'; }
+    if (!await perguntar({ titulo: 'Excluir este retorno?', ok: 'Excluir', perigo: true })) return;
+    try { ok(await sb.from('gf_retornos').delete().eq('id', id)); toast('Retorno excluído.'); location.hash = 'rotas'; }
     catch (er) { falha(er); }
   };
 }
@@ -777,12 +915,13 @@ async function telaCaminhao(id) {
     catch (er) { falha(er); }
   };
 }
-const ABAS_SERV = [['andamento', 'Em andamento'], ['historico', 'Histórico e valores'], ['propostas', 'Propostas'], ['antecipar', 'Antecipar']];
+const ABAS_SERV = [['andamento', 'Em andamento'], ['financeiro', 'Financeiro e OS'], ['historico', 'Histórico'], ['propostas', 'Propostas'], ['antecipar', 'Antecipar']];
 async function telaServicos() {
   titulo('Meus serviços');
   const aba = decodeURIComponent(location.hash).split('/')[1] || 'andamento';
   const f = S.filtros.servicos ||= { dias: '30' };
   if (aba === 'antecipar') return telaAntecipar();
+  if (aba === 'financeiro') return telaFinanceiro();
   let html = chips('aba', ABAS_SERV, aba);
   if (aba === 'propostas') {
     const d = ok(await sb.from('gf_propostas').select('*, p:gf_pedidos(id,origem,destino,veiculo,status)').eq('guincheiro_id', S.user.id)
@@ -886,12 +1025,25 @@ async function telaAntecipar() {
 }
 // vistoria do atendimento: fazer (guincheiro) ou ver o termo (os dois)
 async function blocoVistoria(p, papel) {
-  let v = null; try { v = ok(await sb.from('gf_vistorias').select('id,feita_em').eq('pedido_id', p.id).maybeSingle()); } catch { /* tabela ainda não publicada */ }
-  if (v) return `<a class="vs-cta feita" href="#vistoria/${v.id}"><b>Termo de vistoria</b><span>Fotos, avarias e assinatura · ${dataHora(v.feita_em)}</span></a>`;
-  if (papel !== 'prestador' || !['aceito', 'a_caminho', 'no_local', 'em_transporte'].includes(p.status)) return '';
-  const pend = (typeof vistPendentes === 'function' ? await vistPendentes() : []).some(x => x.pedido_id === p.id);
-  return pend ? `<a class="vs-cta" href="#vistoria/nova/${p.id}"><b>Vistoria salva no celular</b><span>Será enviada quando o sinal voltar. Toque para enviar agora.</span></a>`
-    : `<a class="vs-cta fazer" href="#vistoria/nova/${p.id}"><b>Fazer vistoria do veículo</b><span>Fotos, avarias e assinatura do cliente. Protege você contra reclamação de dano.</span></a>`;
+  let vs = []; try { vs = ok(await sb.from('gf_vistorias').select('id,tipo,feita_em').eq('pedido_id', p.id)); } catch { /* tabela ainda não publicada */ }
+  const de = t => vs.find(v => (v.tipo || 'retirada') === t);
+  const pend = papel === 'prestador' && typeof vistPendentes === 'function' ? await vistPendentes() : [];
+  const temPend = t => pend.some(x => x.pedido_id === p.id && (x.dados?.tipo || 'retirada') === t);
+  const nome = { retirada: 'retirada', entrega: 'entrega' };
+  let html = '';
+  for (const t of ['retirada', 'entrega']) {
+    const v = de(t);
+    if (v) { html += `<a class="vs-cta feita" href="#vistoria/${v.id}"><b>Vistoria de ${nome[t]}</b><span>Fotos, avarias e assinatura · ${dataHora(v.feita_em)}</span></a>`; continue; }
+    if (papel !== 'prestador') continue;
+    const pode = t === 'retirada' ? ['aceito', 'a_caminho', 'no_local', 'em_transporte'].includes(p.status)
+      : p.status === 'em_transporte' && de('retirada');
+    if (!pode) continue;
+    const href = `#vistoria/nova/${p.id}${t === 'entrega' ? '/entrega' : ''}`;
+    html += temPend(t) ? `<a class="vs-cta" href="${href}"><b>Vistoria de ${nome[t]} salva no celular</b><span>Será enviada quando o sinal voltar. Toque para enviar agora.</span></a>`
+      : t === 'retirada' ? `<a class="vs-cta fazer" href="${href}"><b>Fazer vistoria do veículo</b><span>Fotos, avarias e assinatura do cliente. Protege você contra reclamação de dano.</span></a>`
+      : `<a class="vs-cta fazer" href="${href}"><b>Fazer vistoria de entrega</b><span>No destino, antes de descarregar: prova de que o veículo chegou como saiu.</span></a>`;
+  }
+  return html;
 }
 // "radar" do pedido aberto: mostra que a rede está vendo, sem inventar números
 function radarPedido(p, alc, nProps) {
@@ -972,12 +1124,15 @@ async function telaPedido(id) {
       html += `<h3 class="sec-t">Seu guincheiro</h3><div class="prop"><div class="valor">${brl(p.valor_combinado)}</div>
         <div><b>${esc(p.prestador?.nome || '')}</b>${p.prestador?.empresa ? ' · ' + esc(p.prestador.empresa) : ''}</div>
         <div style="color:var(--cinza);font-size:15px">${esc(p.prestador?.cidade || '')} · ${esc(p.prestador?.equipamento || '')}</div>
-        <p style="color:var(--cinza);font-size:14px;margin:8px 0 0">Valor combinado na proposta (registrado). O pagamento é feito direto ao guincheiro; o GF não processa pagamentos.</p>
+        <p style="color:var(--cinza);font-size:14px;margin:8px 0 0">Valor combinado na proposta (registrado).${p.pagamento_status === 'processado' ? '' : ' Pague pelo app ou direto ao guincheiro.'}</p>
+        ${await blocoPagamento(p, 'cliente')}
         ${p.status !== 'concluido' ? await botaoContato(p, 'cliente') : ''}</div>`;
       if (p.status === 'em_transporte') html += '<button class="btn full" style="margin-top:14px" id="btReceb">Recebi o veículo</button>';
     }
+    if (p.prestador_id) html += await blocoAcompanhamento(p, 'cliente');
     if (p.prestador_id && ['aceito', 'a_caminho', 'no_local', 'em_transporte'].includes(p.status)) html += await blocoLocal(p);
     if (p.prestador_id) html += await blocoVistoria(p, 'cliente');
+    html += await blocoChat(p);
     if (p.status === 'concluido') {
       html += p.nota ? `<h3 class="sec-t">Sua avaliação</h3><p style="font-size:22px;margin:0;color:var(--placa)">${'★'.repeat(p.nota)}${'☆'.repeat(5 - p.nota)}</p>${p.avaliacao_comentario ? `<p>${esc(p.avaliacao_comentario)}</p>` : ''}`
         : `<h3 class="sec-t">Como foi o serviço?</h3><form id="fAv"><div class="seg c5" role="radiogroup" aria-label="Nota">${[1, 2, 3, 4, 5].map(n =>
@@ -987,12 +1142,15 @@ async function telaPedido(id) {
     }
     if (['aberto', 'aceito', 'a_caminho'].includes(p.status)) html += '<button class="btn perigo full" style="margin-top:18px" id="btCanc">Cancelar pedido</button>';
   } else if (papel === 'prestador') {
+    html += await blocoAcompanhamento(p, 'prestador');
     html += await blocoVistoria(p, 'prestador');
-    html += `<div class="prop"><div class="valor">${brl(p.valor_combinado)}</div><div style="color:var(--cinza);font-size:15px">Valor combinado (registrado). Pagamento direto com o cliente.</div>
+    html += `<div class="prop"><div class="valor">${brl(p.valor_combinado)}</div><div style="color:var(--cinza);font-size:15px">Valor combinado (registrado).${p.pagamento_status === 'processado' ? '' : ' Pagamento pelo app ou direto com o cliente.'}</div>
+      ${await blocoPagamento(p, 'prestador')}
       ${p.status !== 'concluido' ? await botaoContato(p, 'prestador') : ''}</div>
       ${PROXIMO[p.status] ? `<button class="btn full" style="margin-top:14px;min-height:64px;font-size:20px" id="btAv">${ACAO_PRESTADOR[p.status]}</button>` : ''}
       ${['aceito', 'a_caminho'].includes(p.status) ? '<button class="btn perigo full" style="margin-top:12px" id="btDesist">Não vou conseguir atender</button>' : ''}`;
     if (p.nota) html += `<p style="color:var(--placa);font-size:20px">Avaliação do cliente: ${'★'.repeat(p.nota)}</p>${p.avaliacao_comentario ? `<p>${esc(p.avaliacao_comentario)}</p>` : ''}`;
+    html += await blocoChat(p);
   } else {
     const mine = ok(await sb.from('gf_propostas').select('*').eq('pedido_id', id).eq('guincheiro_id', S.user.id).maybeSingle());
     const rot = { enviada: 'Aguardando o cliente', aceita: 'Aceita', recusada: 'Não escolhida', cancelada: 'Retirada' };
@@ -1001,6 +1159,7 @@ async function telaPedido(id) {
         <span class="tag ${mine.status === 'recusada' ? 'vm' : ''}">${rot[mine.status]}</span></div>`;
     }
     if (p.status === 'aberto' && ehGuincho() && aprovado() && (!mine || mine.status !== 'aceita')) {
+      html += blocoCusto(p);
       const ed = mine?.status === 'enviada';
       const vo = p.valor_oferecido;
       if (vo && !ed) html += `<button class="btn full grande" id="btAceitaValor" style="margin-top:14px">Aceitar por ${reais(vo)}</button>
@@ -1020,6 +1179,7 @@ async function telaPedido(id) {
   if (!decodeURIComponent(location.hash).includes(id)) return; // a pessoa já foi para outra tela enquanto carregava
   V.innerHTML = html;
   mapaRota(p.origem, p.destino);
+  ligaAcompanhamento(p); ligaChat(p); ligaCusto(p); ligaPagamento(p);
 
   if (['aberto', ...ATIVOS].includes(p.status)) aoVivo();
 
@@ -1108,444 +1268,6 @@ function telaNovaOcorrencia(pedidoId) {
     comBotao(e.target.querySelector('button'), async () => {
       try { await rpc('gf_abrir_ocorrencia', { p_pedido: pedidoId, p_tipo: d.tipo, p_descricao: d.descricao }); toast('Ocorrência registrada.'); location.hash = 'ocorrencias'; }
       catch (er) { falha(er); }
-    });
-  };
-}
-
-// ───────────────────────── caixa (controle financeiro) ─────────────────────────
-// Os saldos vêm de gf_saldos(): saldo inicial + serviços recebidos − contas pagas, por conta.
-// A tela não recalcula saldo nem data de pagamento — isso é do banco (gf__os_antes / gf__conta_antes).
-const CAT_CONTA = { caminhao: 'Caminhão', combustivel: 'Combustível', manutencao: 'Manutenção', seguro: 'Seguro',
-  salario: 'Salário', impostos: 'Impostos', aluguel: 'Aluguel', telefone: 'Telefone', pedagio: 'Pedágio', outros: 'Outros' };
-const FORMA_CONTA = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', boleto: 'Boleto', debito: 'Débito', transferencia: 'Transferência', outro: 'Outra' };
-const FORMA_OS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', boleto: 'Boleto', faturado: 'Faturado', transferencia: 'Transferência', outro: 'Outra' };
-const PAGADOR_OS = { particular: 'Particular', seguradora: 'Seguradora', assistencia: 'Assistência 24h', empresa: 'Empresa', colega: 'Colega', outro: 'Outro' };
-const TIPO_BANCO = { banco: 'Banco', caixa: 'Caixa', carteira: 'Carteira' };
-const ST_OS = { a_receber: 'A receber', pago: 'Recebido', cancelada: 'Cancelada' };
-const ST_CONTA = { a_pagar: 'A pagar', pago: 'Pago' };
-const ABAS_CAIXA = [['resumo', 'Resumo'], ['os', 'Serviços'], ['contas', 'Contas'], ['bancos', 'Onde guardo']];
-
-const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const inicioDoMes = () => hojeISO().slice(0, 8) + '01';
-const emDias = n => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 + n * 864e5).toISOString().slice(0, 10);
-const opcoes = (mapa, atual) => Object.entries(mapa).map(([v, t]) =>
-  `<option value="${v}"${v === String(atual) ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const soma = (lista, f) => lista.reduce((s, x) => s + Number(f(x) || 0), 0);
-const custoOs = o => Number(o.custo_diesel || 0) + Number(o.custo_pedagio || 0) + Number(o.custo_outros || 0) + Number(o.comissao || 0);
-const venceu = d => !!d && d < hojeISO();
-const pct = n => Number.isFinite(n) ? (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '–';
-// campo de dinheiro: aceita "1.234,56", "1234.56" e "450" (lib.js · valorDigitado)
-const campoValor = (id, nome, rotulo, v, obrig) => `<div><label for="${id}">${esc(rotulo)}</label>
-  <input id="${id}" name="${nome}" inputmode="decimal" placeholder="0,00"${v != null ? ` value="${String(v).replace('.', ',')}"` : ''}${obrig ? ' required' : ''}></div>`;
-function dinheiroDoForm(d, campos) {
-  const out = {};
-  for (const [nome, obrig] of Object.entries(campos)) {
-    const bruto = String(d[nome] ?? '').trim();
-    if (!bruto) { if (obrig) return { erro: 'Informe o valor.' }; out[nome] = 0; continue; }
-    const n = valorDigitado(bruto);
-    if (!Number.isFinite(n) || n < 0) return { erro: 'Valor inválido: ' + bruto };
-    out[nome] = n;
-  }
-  return { valores: out };
-}
-async function bancosAtivos() {
-  return ok(await sb.from('gf_bancos').select('id,nome,tipo,ativo').eq('guincheiro_id', S.user.id).order('criado_em'));
-}
-const seletorBanco = (bancos, atual, rotulo = 'Entrou/saiu de qual conta') => `<div><label for="cxB">${esc(rotulo)}</label>
-  <select id="cxB" name="banco_id"><option value="">Não informar</option>
-  ${bancos.filter(b => b.ativo || b.id === atual).map(b => `<option value="${b.id}"${b.id === atual ? ' selected' : ''}>${esc(b.nome)}</option>`).join('')}</select></div>`;
-
-async function telaFinanceiro(aba) {
-  titulo('Caixa');
-  if (aba === 'resumo') return await caixaResumo(aba);
-  if (aba === 'os') return await caixaServicos(aba);
-  if (aba === 'contas') return await caixaContas(aba);
-  if (aba === 'bancos') return await caixaBancos(aba);
-  location.hash = 'financeiro';
-}
-const abasCaixa = aba => chips('cx', ABAS_CAIXA, aba);
-const ligaAbasCaixa = () => ligaChips('cx', v => { location.hash = 'financeiro/' + v; });
-
-async function caixaResumo(aba) {
-  const [saldos, rOs, rCt] = await Promise.all([
-    rpc('gf_saldos'),
-    sb.from('gf_os').select('valor,status,data,pago_em,vencimento,custo_diesel,custo_pedagio,custo_outros,comissao')
-      .eq('guincheiro_id', S.user.id).neq('status', 'cancelada'),
-    sb.from('gf_contas').select('id,descricao,valor,status,vencimento,pago_em,categoria').eq('guincheiro_id', S.user.id)]);
-  const os = ok(rOs), ct = ok(rCt), mes = inicioDoMes();
-  const recebidoMes = soma(os.filter(x => x.status === 'pago' && x.pago_em >= mes), x => x.valor);
-  const pagoMes = soma(ct.filter(x => x.status === 'pago' && x.pago_em >= mes), x => x.valor);
-  const aReceber = os.filter(x => x.status === 'a_receber');
-  const aPagar = ct.filter(x => x.status === 'a_pagar');
-  const osDoMes = os.filter(x => x.data >= mes);
-  const receitaMes = soma(osDoMes, x => x.valor), custoMes = soma(osDoMes, custoOs);
-  const limite = emDias(7);
-  const proximas = aPagar.filter(x => x.vencimento <= limite).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-  const atrasadoReceber = aReceber.filter(x => venceu(x.vencimento));
-  const saldoTotal = soma(saldos, x => x.saldo);
-  const sobrou = recebidoMes - pagoMes;
-
-  V.innerHTML = `${abasCaixa(aba)}
-    <div class="resumo">
-      <div><b>${brl(saldoTotal)}</b>saldo somando suas contas${saldos.length ? '' : ' (nenhuma cadastrada)'}</div>
-      <div><b style="color:${sobrou >= 0 ? 'var(--gf-success)' : 'var(--gf-danger, #e5483c)'}">${brl(sobrou)}</b>sobrou no caixa este mês</div>
-    </div>
-    <h3 class="sec-t">Dinheiro andando este mês</h3>
-    <div class="resumo">
-      <div><b>${brl(recebidoMes)}</b>entrou (serviços recebidos)</div>
-      <div><b>${brl(pagoMes)}</b>saiu (contas pagas)</div>
-      <a href="#financeiro/os"><b>${brl(soma(aReceber, x => x.valor))}</b>ainda a receber${atrasadoReceber.length ? ` · <span style="color:#e5483c">${atrasadoReceber.length} atrasado(s)</span>` : ''}</a>
-      <a href="#financeiro/contas"><b>${brl(soma(aPagar, x => x.valor))}</b>ainda a pagar${aPagar.filter(x => venceu(x.vencimento)).length ? ` · <span style="color:#e5483c">${aPagar.filter(x => venceu(x.vencimento)).length} atrasada(s)</span>` : ''}</a>
-    </div>
-    <h3 class="sec-t">Margem dos serviços deste mês</h3>
-    <p style="color:var(--cinza);font-size:14px;margin-top:0">O que os serviços do mês renderam menos o custo lançado em cada um (diesel, pedágio, comissão, outros). É a margem do serviço — não se mistura com as contas pagas acima.</p>
-    <div class="resumo c4">
-      <div><b>${osDoMes.length}</b>serviços</div>
-      <div><b>${brl(receitaMes)}</b>valor</div>
-      <div><b>${brl(custoMes)}</b>custo</div>
-      <div><b>${receitaMes ? pct((receitaMes - custoMes) / receitaMes * 100) : '–'}</b>margem</div>
-    </div>
-    <h3 class="sec-t">Vence nos próximos 7 dias</h3>
-    ${proximas.length ? proximas.map(c => `<a class="item ${venceu(c.vencimento) ? 'quente' : ''}" href="#financeiro/contas/${c.id}">
-      <div style="font:800 18px var(--gf-font)">${esc(c.descricao)}</div>
-      <div class="meta">${brl(c.valor)} · ${esc(CAT_CONTA[c.categoria] || c.categoria)} · vence ${dataCurta(c.vencimento)}</div>
-      ${venceu(c.vencimento) ? '<div class="tags"><span class="tag vm">Atrasada</span></div>' : ''}</a>`).join('')
-    : '<div class="vazio">Nada vencendo nos próximos 7 dias.</div>'}
-    ${saldos.length ? `<h3 class="sec-t">Suas contas</h3>${saldos.map(b => `<div class="item">
-      <div style="font:800 18px var(--gf-font)">${esc(b.nome)} <span class="tag">${esc(TIPO_BANCO[b.tipo] || b.tipo)}</span></div>
-      <div class="meta">Saldo ${brl(b.saldo)} · entrou ${brl(b.entradas)} · saiu ${brl(b.saidas)}</div></div>`).join('')}`
-    : '<div class="vazio">Cadastre onde você guarda o dinheiro (banco, caixa ou carteira) para o saldo aparecer.<br><a href="#financeiro/bancos/novo">Cadastrar agora</a></div>'}
-    <div class="acoes"><button class="btn fant full" id="btCxCsv">Exportar o caixa em planilha</button></div>`;
-  $('#btCxCsv').onclick = () => csv([
-    ...os.map(x => ({ tipo: 'serviço', descricao: '', valor: x.valor, status: ST_OS[x.status], data: x.data, vencimento: x.vencimento, pago_em: x.pago_em, custo: custoOs(x) })),
-    ...ct.map(x => ({ tipo: 'conta', descricao: x.descricao, valor: x.valor, status: ST_CONTA[x.status], data: '', vencimento: x.vencimento, pago_em: x.pago_em, custo: '' }))
-  ], 'caixa');
-  ligaAbasCaixa();
-}
-
-async function caixaServicos(aba) {
-  const f = S.filtros.cxOs || 'a_receber';
-  let q = sb.from('gf_os').select('id,numero,cliente,origem,destino,valor,status,data,vencimento,forma,pagador_tipo')
-    .eq('guincheiro_id', S.user.id).order('data', { ascending: false }).limit(100);
-  if (f !== 'tudo') q = q.eq('status', f);
-  const d = ok(await q);
-  V.innerHTML = `${abasCaixa(aba)}
-    <a class="btn full" href="#financeiro/os/nova">Lançar serviço feito</a>
-    ${chips('cxf', [['a_receber', 'A receber'], ['pago', 'Recebidos'], ['tudo', 'Todos']], f)}
-    ${d.length ? d.map(x => `<a class="item ${x.status === 'a_receber' && venceu(x.vencimento) ? 'quente' : ''}" href="#financeiro/os/${x.id}">
-      <div style="font:800 18px var(--gf-font)">#${x.numero} · ${esc(x.cliente)}</div>
-      ${x.origem || x.destino ? trajeto(x.origem || '—', x.destino || '—') : ''}
-      <div class="meta">${brl(x.valor)} · ${esc(FORMA_OS[x.forma] || x.forma)} · ${esc(PAGADOR_OS[x.pagador_tipo] || x.pagador_tipo)} · ${dataCurta(x.data)}</div>
-      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : x.status === 'cancelada' ? '' : 'am'}">${esc(ST_OS[x.status])}</span>
-        ${x.status === 'a_receber' && x.vencimento ? `<span class="tag ${venceu(x.vencimento) ? 'vm' : ''}">vence ${dataCurta(x.vencimento)}</span>` : ''}</div></a>`).join('')
-    : `<div class="vazio">Nenhum serviço ${f === 'tudo' ? 'lançado' : f === 'pago' ? 'recebido' : 'a receber'}.<br>Lance os serviços que você fez para saber quanto tem a receber.</div>`}`;
-  ligaAbasCaixa();
-  ligaChips('cxf', v => { S.filtros.cxOs = v; rota(); });
-}
-
-function telaOsNova() {
-  titulo('Lançar serviço');
-  bancosAtivos().then(bancos => {
-    V.innerHTML = `<form id="fOs" novalidate>
-      <label for="oc">Quem pagou / vai pagar</label><input id="oc" name="cliente" required minlength="2" maxlength="120" placeholder="Nome do cliente, seguradora ou empresa">
-      <div class="linha2">
-        <div><label for="op">Tipo de pagador</label><select id="op" name="pagador_tipo">${opcoes(PAGADOR_OS, 'particular')}</select></div>
-        <div><label for="od">Data do serviço</label><input id="od" name="data" type="date" value="${hojeISO()}" required></div>
-      </div>
-      <div class="linha2">
-        <div><label for="oo">Saiu de</label><input id="oo" name="origem" list="dlCidades" maxlength="80"></div>
-        <div><label for="ode">Levou para</label><input id="ode" name="destino" list="dlCidades" maxlength="80"></div>
-      </div>
-      <div class="linha2">
-        <div><label for="ov">Veículo</label><input id="ov" name="veiculo" maxlength="80" placeholder="Ex.: Gol prata"></div>
-        <div><label for="opl">Placa</label><input id="opl" name="placa" maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase"></div>
-      </div>
-      <div class="linha2">${campoValor('oval', 'valor', 'Valor cobrado', null, true)}
-        <div><label for="okm">Km rodados</label><input id="okm" name="km" inputmode="decimal" placeholder="0"></div></div>
-      <div class="linha2">
-        <div><label for="of">Forma de pagamento</label><select id="of" name="forma">${opcoes(FORMA_OS, 'pix')}</select></div>
-        <div><label for="ost">Situação</label><select id="ost" name="status">${opcoes({ a_receber: 'A receber', pago: 'Já recebi' }, 'a_receber')}</select></div>
-      </div>
-      <label for="ovenc">Vence em (se for a receber)</label><input id="oven" name="vencimento" type="date">
-      <h3 class="sec-t">Quanto esse serviço custou</h3>
-      <div class="linha2">${campoValor('ocd', 'custo_diesel', 'Diesel', null, false)}${campoValor('ocp', 'custo_pedagio', 'Pedágio', null, false)}</div>
-      <div class="linha2">${campoValor('occ', 'comissao', 'Comissão do motorista', null, false)}${campoValor('oco', 'custo_outros', 'Outros custos', null, false)}</div>
-      <div class="linha2">
-        <div><label for="om">Motorista</label><input id="om" name="motorista" maxlength="80" value="${esc(S.perfil.nome || '')}"></div>
-        ${seletorBanco(bancos, '', 'Caiu em qual conta')}
-      </div>
-      <label for="oob">Observação</label><textarea id="oob" name="obs" maxlength="1000"></textarea>
-      <button class="btn full" style="margin-top:16px">Salvar serviço</button>
-    </form>`;
-    $('#fOs').onsubmit = e => {
-      e.preventDefault();
-      const d = Object.fromEntries(new FormData(e.target));
-      if (!d.cliente.trim() || d.cliente.trim().length < 2) return toast('Informe quem pagou.', true);
-      const m = dinheiroDoForm(d, { valor: true, custo_diesel: false, custo_pedagio: false, comissao: false, custo_outros: false });
-      if (m.erro) return toast(m.erro, true);
-      if (!placaValida(d.placa)) return toast('Placa inválida. Use o formato ABC1D23.', true);
-      const km = String(d.km || '').trim() ? valorDigitado(d.km) : null;
-      if (km != null && (!Number.isFinite(km) || km < 0 || km > 99999)) return toast('Km inválido.', true);
-      comBotao(e.target.querySelector('button'), async () => {
-        try {
-          const r = ok(await sb.from('gf_os').insert({
-            cliente: d.cliente.trim(), pagador_tipo: d.pagador_tipo, data: d.data,
-            origem: d.origem.trim() || null, destino: d.destino.trim() || null,
-            veiculo: d.veiculo.trim() || null, placa: placaNormal(d.placa) || null, km,
-            valor: m.valores.valor, forma: d.forma, status: d.status, vencimento: d.vencimento || null,
-            custo_diesel: m.valores.custo_diesel, custo_pedagio: m.valores.custo_pedagio,
-            comissao: m.valores.comissao, custo_outros: m.valores.custo_outros,
-            motorista: d.motorista.trim() || null, banco_id: d.banco_id || null, obs: d.obs.trim() || null
-          }).select('id').single());
-          toast('Serviço lançado.'); location.hash = 'financeiro/os/' + r.id;
-        } catch (er) { falha(er, 'Não foi possível salvar o serviço.'); }
-      });
-    };
-  }).catch(telaErro);
-}
-
-async function telaOs(id) {
-  const [x, bancos] = await Promise.all([
-    sb.from('gf_os').select('*').eq('id', id).maybeSingle().then(ok), bancosAtivos()]);
-  if (!x) { V.innerHTML = '<div class="vazio"><h2>Serviço não encontrado</h2><a href="#financeiro/os">Voltar</a></div>'; return; }
-  titulo(`Serviço #${x.numero}`);
-  const custo = custoOs(x), margem = Number(x.valor) - custo;
-  V.innerHTML = `<div class="item quente">
-      <div style="font:800 22px var(--gf-font)">#${x.numero} · ${esc(x.cliente)}</div>
-      ${x.origem || x.destino ? trajeto(x.origem || '—', x.destino || '—') : ''}
-      <div class="meta">${dataCurta(x.data)} · ${esc(PAGADOR_OS[x.pagador_tipo] || x.pagador_tipo)} · ${esc(FORMA_OS[x.forma] || x.forma)}
-        ${x.veiculo ? ' · ' + esc(x.veiculo) : ''}${x.placa ? ' · ' + esc(x.placa) : ''}${x.km ? ' · ' + x.km + ' km' : ''}</div>
-      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : x.status === 'cancelada' ? '' : 'am'}">${esc(ST_OS[x.status])}</span>
-        ${x.pago_em ? `<span class="tag vd">recebido ${dataCurta(x.pago_em)}</span>` : ''}
-        ${x.status === 'a_receber' && x.vencimento ? `<span class="tag ${venceu(x.vencimento) ? 'vm' : ''}">vence ${dataCurta(x.vencimento)}</span>` : ''}
-        ${x.pedido_id ? '<span class="tag az">veio de um pedido do GF</span>' : ''}</div>
-      ${x.obs ? `<div class="meta">${esc(x.obs)}</div>` : ''}</div>
-    <div class="resumo c4">
-      <div><b>${brl(x.valor)}</b>cobrado</div><div><b>${brl(custo)}</b>custo</div>
-      <div><b>${brl(margem)}</b>sobrou</div>
-      <div><b>${Number(x.valor) ? pct(margem / Number(x.valor) * 100) : '–'}</b>margem</div>
-    </div>
-    <div class="acoes">
-      ${x.status === 'a_receber' ? '<button class="btn full" id="btRec">Recebi este serviço</button>' : ''}
-      ${x.status === 'pago' ? '<button class="btn fant full" id="btEstorna">Ainda não recebi (voltar para a receber)</button>' : ''}
-      ${x.status !== 'cancelada' ? '<button class="btn fant full" id="btCanc">Cancelar este serviço</button>' : ''}
-    </div>
-    <h3 class="sec-t">Ajustar valores</h3>
-    <form id="fE" novalidate>
-      <div class="linha2">${campoValor('eval', 'valor', 'Valor cobrado', x.valor, true)}
-        <div><label for="ef">Forma</label><select id="ef" name="forma">${opcoes(FORMA_OS, x.forma)}</select></div></div>
-      <div class="linha2">${campoValor('ecd', 'custo_diesel', 'Diesel', x.custo_diesel, false)}${campoValor('ecp', 'custo_pedagio', 'Pedágio', x.custo_pedagio, false)}</div>
-      <div class="linha2">${campoValor('ecc', 'comissao', 'Comissão', x.comissao, false)}${campoValor('eco', 'custo_outros', 'Outros', x.custo_outros, false)}</div>
-      <div class="linha2"><div><label for="even">Vence em</label><input id="even" name="vencimento" type="date" value="${x.vencimento || ''}"></div>
-        ${seletorBanco(bancos, x.banco_id, 'Conta do dinheiro')}</div>
-      <button class="btn fant full" style="margin-top:12px">Salvar ajustes</button>
-    </form>
-    ${!x.pedido_id ? '<div class="acoes"><button class="btn perigo full" id="btDelOs">Excluir este lançamento</button></div>' : ''}`;
-
-  const mudaStatus = (status, msg) => async e => comBotao(e.currentTarget, async () => {
-    try { ok(await sb.from('gf_os').update({ status }).eq('id', id)); toast(msg); rota(); }
-    catch (er) { falha(er); }
-  });
-  if ($('#btRec')) $('#btRec').onclick = mudaStatus('pago', 'Marcado como recebido.');
-  if ($('#btEstorna')) $('#btEstorna').onclick = mudaStatus('a_receber', 'Voltou para a receber.');
-  if ($('#btCanc')) $('#btCanc').onclick = async () => {
-    if (!await perguntar({ titulo: 'Cancelar este serviço?', texto: 'Ele sai das contas a receber e do saldo.', ok: 'Cancelar serviço' })) return;
-    try { ok(await sb.from('gf_os').update({ status: 'cancelada' }).eq('id', id)); toast('Serviço cancelado.'); rota(); }
-    catch (er) { falha(er); }
-  };
-  $('#fE').onsubmit = e => {
-    e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
-    const m = dinheiroDoForm(d, { valor: true, custo_diesel: false, custo_pedagio: false, comissao: false, custo_outros: false });
-    if (m.erro) return toast(m.erro, true);
-    comBotao(e.target.querySelector('button'), async () => {
-      try {
-        ok(await sb.from('gf_os').update({ ...m.valores, forma: d.forma, vencimento: d.vencimento || null, banco_id: d.banco_id || null }).eq('id', id));
-        toast('Valores salvos.'); rota();
-      } catch (er) { falha(er, 'Não foi possível salvar.'); }
-    });
-  };
-  if ($('#btDelOs')) $('#btDelOs').onclick = async () => {
-    if (!await perguntar({ titulo: 'Excluir este lançamento?', texto: 'Não dá para desfazer.', ok: 'Excluir', perigo: true })) return;
-    try { ok(await sb.from('gf_os').delete().eq('id', id)); toast('Lançamento excluído.'); location.hash = 'financeiro/os'; }
-    catch (er) { falha(er); }
-  };
-}
-
-async function caixaContas(aba) {
-  const f = S.filtros.cxCt || 'a_pagar';
-  let q = sb.from('gf_contas').select('id,descricao,fornecedor,categoria,valor,vencimento,status,pago_em,recorrente')
-    .eq('guincheiro_id', S.user.id).order('vencimento').limit(100);
-  if (f !== 'tudo') q = q.eq('status', f);
-  const d = ok(await q);
-  V.innerHTML = `${abasCaixa(aba)}
-    <a class="btn full" href="#financeiro/contas/nova">Lançar conta a pagar</a>
-    ${chips('cxc', [['a_pagar', 'A pagar'], ['pago', 'Pagas'], ['tudo', 'Todas']], f)}
-    ${d.length ? d.map(x => `<a class="item ${x.status === 'a_pagar' && venceu(x.vencimento) ? 'quente' : ''}" href="#financeiro/contas/${x.id}">
-      <div style="font:800 18px var(--gf-font)">${esc(x.descricao)}</div>
-      <div class="meta">${brl(x.valor)} · ${esc(CAT_CONTA[x.categoria] || x.categoria)}${x.fornecedor ? ' · ' + esc(x.fornecedor) : ''} · vence ${dataCurta(x.vencimento)}</div>
-      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : venceu(x.vencimento) ? 'vm' : 'am'}">${x.status === 'pago' ? 'Paga ' + dataCurta(x.pago_em) : venceu(x.vencimento) ? 'Atrasada' : 'A pagar'}</span>
-        ${x.recorrente ? '<span class="tag">todo mês</span>' : ''}</div></a>`).join('')
-    : `<div class="vazio">Nenhuma conta ${f === 'tudo' ? 'lançada' : f === 'pago' ? 'paga' : 'a pagar'}.<br>Lance as contas do mês para não perder vencimento.</div>`}
-    <div class="acoes"><button class="btn fant full" id="btGerar">Repetir as contas fixas neste mês</button></div>
-    <p style="color:var(--cinza);font-size:14px">As contas marcadas como “todo mês” são copiadas para o mês atual, sem duplicar o que já existe.</p>`;
-  ligaAbasCaixa();
-  ligaChips('cxc', v => { S.filtros.cxCt = v; rota(); });
-  $('#btGerar').onclick = e => comBotao(e.currentTarget, async () => {
-    try {
-      const n = await rpc('gf_gerar_contas_mes', { p_mes: inicioDoMes() });
-      toast(n ? `${n} conta(s) criada(s) para este mês.` : 'Nada novo para criar: as fixas do mês já estão lançadas.');
-      if (n) rota();
-    } catch (er) { falha(er); }
-  });
-}
-
-function telaContaNova() {
-  titulo('Lançar conta');
-  bancosAtivos().then(bancos => {
-    V.innerHTML = `<form id="fC" novalidate>
-      <label for="cd">O que é</label><input id="cd" name="descricao" required minlength="2" maxlength="120" placeholder="Ex.: Parcela do caminhão">
-      <div class="linha2">
-        <div><label for="cc">Categoria</label><select id="cc" name="categoria">${opcoes(CAT_CONTA, 'outros')}</select></div>
-        ${campoValor('cv', 'valor', 'Valor', null, true)}
-      </div>
-      <div class="linha2">
-        <div><label for="cven">Vence em</label><input id="cven" name="vencimento" type="date" value="${hojeISO()}" required></div>
-        <div><label for="cst">Situação</label><select id="cst" name="status">${opcoes({ a_pagar: 'A pagar', pago: 'Já paguei' }, 'a_pagar')}</select></div>
-      </div>
-      <div class="linha2">
-        <div><label for="cfo">Para quem</label><input id="cfo" name="fornecedor" maxlength="120" placeholder="Posto, banco, oficina…"></div>
-        <div><label for="cf">Forma</label><select id="cf" name="forma"><option value="">Não informar</option>${opcoes(FORMA_CONTA, '')}</select></div>
-      </div>
-      ${seletorBanco(bancos, '', 'Sai de qual conta')}
-      <label class="check" style="display:flex;gap:10px;align-items:center;margin:14px 0">
-        <input type="checkbox" id="cr" name="recorrente" style="width:22px;height:22px"> <span>Repete todo mês (conta fixa)</span></label>
-      <label for="cob">Observação</label><textarea id="cob" name="obs" maxlength="1000"></textarea>
-      <button class="btn full" style="margin-top:16px">Salvar conta</button>
-    </form>`;
-    $('#fC').onsubmit = e => {
-      e.preventDefault();
-      const d = Object.fromEntries(new FormData(e.target));
-      if (!d.descricao.trim() || d.descricao.trim().length < 2) return toast('Diga o que é a conta.', true);
-      const m = dinheiroDoForm(d, { valor: true });
-      if (m.erro) return toast(m.erro, true);
-      if (!d.vencimento) return toast('Informe o vencimento.', true);
-      comBotao(e.target.querySelector('button'), async () => {
-        try {
-          const r = ok(await sb.from('gf_contas').insert({
-            descricao: d.descricao.trim(), categoria: d.categoria, valor: m.valores.valor,
-            vencimento: d.vencimento, status: d.status, fornecedor: d.fornecedor.trim() || null,
-            forma: d.forma || null, banco_id: d.banco_id || null,
-            recorrente: !!d.recorrente, obs: d.obs.trim() || null
-          }).select('id').single());
-          toast('Conta lançada.'); location.hash = 'financeiro/contas/' + r.id;
-        } catch (er) { falha(er, 'Não foi possível salvar a conta.'); }
-      });
-    };
-  }).catch(telaErro);
-}
-
-async function telaConta(id) {
-  const [x, bancos] = await Promise.all([
-    sb.from('gf_contas').select('*').eq('id', id).maybeSingle().then(ok), bancosAtivos()]);
-  if (!x) { V.innerHTML = '<div class="vazio"><h2>Conta não encontrada</h2><a href="#financeiro/contas">Voltar</a></div>'; return; }
-  titulo(x.descricao);
-  V.innerHTML = `<div class="item quente">
-      <div style="font:800 22px var(--gf-font)">${esc(x.descricao)}</div>
-      <div class="meta">${brl(x.valor)} · ${esc(CAT_CONTA[x.categoria] || x.categoria)}${x.fornecedor ? ' · ' + esc(x.fornecedor) : ''} · vence ${dataCurta(x.vencimento)}</div>
-      <div class="tags"><span class="tag ${x.status === 'pago' ? 'vd' : venceu(x.vencimento) ? 'vm' : 'am'}">${x.status === 'pago' ? 'Paga ' + dataCurta(x.pago_em) : venceu(x.vencimento) ? 'Atrasada' : 'A pagar'}</span>
-        ${x.recorrente ? '<span class="tag">todo mês</span>' : ''}${x.forma ? `<span class="tag">${esc(FORMA_CONTA[x.forma])}</span>` : ''}</div>
-      ${x.obs ? `<div class="meta">${esc(x.obs)}</div>` : ''}</div>
-    <div class="acoes">
-      ${x.status === 'a_pagar' ? '<button class="btn full" id="btPg">Paguei esta conta</button>'
-        : '<button class="btn fant full" id="btNPg">Ainda não paguei (voltar para a pagar)</button>'}
-    </div>
-    <h3 class="sec-t">Ajustar</h3>
-    <form id="fCe" novalidate>
-      <div class="linha2">${campoValor('cev', 'valor', 'Valor', x.valor, true)}
-        <div><label for="cevn">Vence em</label><input id="cevn" name="vencimento" type="date" value="${x.vencimento}" required></div></div>
-      <div class="linha2">
-        <div><label for="cec">Categoria</label><select id="cec" name="categoria">${opcoes(CAT_CONTA, x.categoria)}</select></div>
-        <div><label for="cef">Forma</label><select id="cef" name="forma"><option value="">Não informar</option>${opcoes(FORMA_CONTA, x.forma || '')}</select></div>
-      </div>
-      ${seletorBanco(bancos, x.banco_id, 'Sai de qual conta')}
-      <label class="check" style="display:flex;gap:10px;align-items:center;margin:14px 0">
-        <input type="checkbox" name="recorrente" style="width:22px;height:22px"${x.recorrente ? ' checked' : ''}> <span>Repete todo mês</span></label>
-      <button class="btn fant full">Salvar ajustes</button>
-    </form>
-    <div class="acoes"><button class="btn perigo full" id="btDelC">Excluir esta conta</button></div>`;
-  if ($('#btPg')) $('#btPg').onclick = e => comBotao(e.currentTarget, async () => {
-    try { ok(await sb.from('gf_contas').update({ status: 'pago' }).eq('id', id)); toast('Conta marcada como paga.'); rota(); }
-    catch (er) { falha(er); }
-  });
-  if ($('#btNPg')) $('#btNPg').onclick = e => comBotao(e.currentTarget, async () => {
-    try { ok(await sb.from('gf_contas').update({ status: 'a_pagar' }).eq('id', id)); toast('Voltou para a pagar.'); rota(); }
-    catch (er) { falha(er); }
-  });
-  $('#fCe').onsubmit = e => {
-    e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
-    const m = dinheiroDoForm(d, { valor: true });
-    if (m.erro) return toast(m.erro, true);
-    comBotao(e.target.querySelector('button'), async () => {
-      try {
-        ok(await sb.from('gf_contas').update({ valor: m.valores.valor, vencimento: d.vencimento, categoria: d.categoria,
-          forma: d.forma || null, banco_id: d.banco_id || null, recorrente: !!d.recorrente }).eq('id', id));
-        toast('Conta salva.'); rota();
-      } catch (er) { falha(er, 'Não foi possível salvar.'); }
-    });
-  };
-  $('#btDelC').onclick = async () => {
-    if (!await perguntar({ titulo: 'Excluir esta conta?', texto: 'Não dá para desfazer.', ok: 'Excluir', perigo: true })) return;
-    try { ok(await sb.from('gf_contas').delete().eq('id', id)); toast('Conta excluída.'); location.hash = 'financeiro/contas'; }
-    catch (er) { falha(er); }
-  };
-}
-
-async function caixaBancos(aba) {
-  const [bancos, saldos] = await Promise.all([bancosAtivos(), rpc('gf_saldos')]);
-  const porId = Object.fromEntries(saldos.map(s => [s.banco_id, s]));
-  V.innerHTML = `${abasCaixa(aba)}
-    <a class="btn full" href="#financeiro/bancos/novo">Cadastrar onde guardo o dinheiro</a>
-    <p style="color:var(--cinza);font-size:14px">Banco, caixa da empresa ou carteira. O saldo é o valor que você informou no início mais os serviços recebidos, menos as contas pagas naquela conta.</p>
-    ${bancos.length ? bancos.map(b => { const s = porId[b.id]; return `<div class="item ${b.ativo ? '' : 'apagado'}" style="${b.ativo ? '' : 'opacity:.6'}">
-      <div style="font:800 18px var(--gf-font)">${esc(b.nome)} <span class="tag">${esc(TIPO_BANCO[b.tipo] || b.tipo)}</span>${b.ativo ? '' : ' <span class="tag">desativada</span>'}</div>
-      <div class="meta">${s ? `Saldo ${brl(s.saldo)} · entrou ${brl(s.entradas)} · saiu ${brl(s.saidas)}` : 'Sem movimento (conta desativada não entra no saldo)'}</div>
-      <div class="acoes" style="margin-top:10px"><button class="btn fant" data-tog="${b.id}" data-at="${b.ativo ? 1 : 0}">${b.ativo ? 'Desativar' : 'Reativar'}</button></div></div>`; }).join('')
-    : '<div class="vazio">Nenhuma conta cadastrada ainda.</div>'}`;
-  ligaAbasCaixa();
-  V.querySelectorAll('[data-tog]').forEach(bt => bt.onclick = () => comBotao(bt, async () => {
-    try { ok(await sb.from('gf_bancos').update({ ativo: bt.dataset.at !== '1' }).eq('id', bt.dataset.tog)); toast('Conta atualizada.'); rota(); }
-    catch (er) { falha(er); }
-  }));
-}
-
-function telaBancoNovo() {
-  titulo('Nova conta');
-  V.innerHTML = `<form id="fB" novalidate>
-    <label for="bn">Nome</label><input id="bn" name="nome" required minlength="2" maxlength="60" placeholder="Ex.: Sicredi, Caixa da empresa">
-    <div class="linha2">
-      <div><label for="bt">Tipo</label><select id="bt" name="tipo">${opcoes(TIPO_BANCO, 'banco')}</select></div>
-      ${campoValor('bs', 'saldo_inicial', 'Saldo hoje', '0', false)}
-    </div>
-    <label for="bd">Contar a partir de</label><input id="bd" name="data_inicial" type="date" value="${hojeISO()}" required>
-    <p style="color:var(--cinza);font-size:14px">Só os serviços recebidos e as contas pagas a partir dessa data entram neste saldo.</p>
-    <button class="btn full" style="margin-top:16px">Salvar</button>
-  </form>`;
-  $('#fB').onsubmit = e => {
-    e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
-    if (d.nome.trim().length < 2) return toast('Informe o nome da conta.', true);
-    const bruto = String(d.saldo_inicial || '').trim();
-    const saldo = bruto ? valorDigitado(bruto.replace('-', '')) * (bruto.startsWith('-') ? -1 : 1) : 0;
-    if (!Number.isFinite(saldo)) return toast('Saldo inválido.', true);
-    if (!d.data_inicial) return toast('Informe a data.', true);
-    comBotao(e.target.querySelector('button'), async () => {
-      try {
-        ok(await sb.from('gf_bancos').insert({ guincheiro_id: S.user.id, nome: d.nome.trim(), tipo: d.tipo,
-          saldo_inicial: saldo, data_inicial: d.data_inicial, ativo: true }));
-        toast('Conta cadastrada.'); location.hash = 'financeiro/bancos';
-      } catch (er) { falha(er, 'Não foi possível cadastrar.'); }
     });
   };
 }
