@@ -4,5 +4,11 @@
 window.GF_CONFIG = {
   supabaseUrl: 'https://rubzloqnfcuumaejfuuz.supabase.co',
   supabaseKey: 'sb_publishable_r2uRooh-WYlD-D7Ids9_FA_Ca1GpjUh',
-  whatsappSuporte: '5555997118847'
+  whatsappSuporte: '5555997118847',
+  // Pagamento Pix/cartão pelo app (Asaas). Ligar (true) só depois de cadastrar ASAAS_API_KEY
+  // nos segredos do Supabase e publicar a função gf-pagamento.
+  pagamentoApp: true,
+  // Chave do Google Maps (Maps Embed API), restrita ao domínio appdoguincheiro.com no Google Cloud.
+  // Vazia: o app usa o mapa aberto (OpenStreetMap) e o botão "Ver rota no Google Maps".
+  googleMapsKey: ''
 };
