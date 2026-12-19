@@ -113,7 +113,10 @@ Deno.serve(async (req) => {
     async function pixDe(x: any) {
       if (!x || x.metodo !== 'pix' || !x.asaas_id || x.status !== 'pendente') return null;
       const q = await asaas(`/payments/${x.asaas_id}/pixQrCode`);
-      if (q?.payload && q.payload !== x.pix_payload) await db.from('gf_pagamentos').update({ pix_payload: q.payload }).eq('id', x.id);
+      if (q?.payload && q.payload !== x.pix_payload) {
+        const { error } = await db.from('gf_pagamentos').update({ pix_payload: q.payload }).eq('id', x.id);
+        if (error) console.error('gf_pagamentos pix_payload', x.id, error.message); // só cache: não impede o Pix
+      }
       return { imagem: q?.encodedImage ?? null, copia_cola: q?.payload ?? null, expira: q?.expirationDate ?? null };
     }
     const vista = (x: any, pix: unknown = null) => x ? ({ status: x.status, metodo: x.metodo, valor: Number(x.valor), invoice_url: x.invoice_url, pago_em: x.pago_em, pix })
@@ -131,7 +134,8 @@ Deno.serve(async (req) => {
       const x = await sincroniza(pag);
       if (x.status !== 'pendente') return responde(vista(x));
       await asaas(`/payments/${x.asaas_id}`, { method: 'DELETE' });
-      const { data } = await db.from('gf_pagamentos').update({ status: 'cancelado', pix_payload: null }).eq('id', x.id).select('*').single();
+      const { data, error } = await db.from('gf_pagamentos').update({ status: 'cancelado', pix_payload: null }).eq('id', x.id).select('*').single();
+      if (error) { console.error('gf_pagamentos cancelar', x.id, error.message); throw new Falha(500, 'A cobrança foi cancelada no Asaas, mas o cancelamento não ficou gravado. Fale com o suporte antes de abrir outra.'); }
       return responde(vista(data));
     }
 
@@ -149,7 +153,8 @@ Deno.serve(async (req) => {
     if (x?.status === 'pendente') {
       if (x.metodo !== metodo) {
         const a = await asaas(`/payments/${x.asaas_id}`, { method: 'PUT', body: JSON.stringify({ billingType }) });
-        const { data } = await db.from('gf_pagamentos').update({ metodo, invoice_url: a.invoiceUrl ?? x.invoice_url, pix_payload: null }).eq('id', x.id).select('*').single();
+        const { data, error } = await db.from('gf_pagamentos').update({ metodo, invoice_url: a.invoiceUrl ?? x.invoice_url, pix_payload: null }).eq('id', x.id).select('*').single();
+        if (error) { console.error('gf_pagamentos troca', x.id, error.message); throw new Falha(500, 'A forma de pagamento mudou no Asaas, mas não ficou gravada. Atualize a tela.'); }
         x = data;
       }
       return responde(vista(x, await pixDe(x)));
