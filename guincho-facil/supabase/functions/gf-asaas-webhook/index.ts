@@ -2,7 +2,7 @@
 // Configurar no Asaas (Integrações → Webhooks): URL desta função, eventos de cobrança
 // (PAYMENT_*) e um token de autenticação. O mesmo token vai no segredo ASAAS_WEBHOOK_TOKEN.
 // Publicar com verify_jwt desligado: quem autentica é o token do Asaas.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
 const ESTORNO = ['REFUNDED', 'REFUND_REQUESTED', 'REFUND_IN_PROGRESS', 'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'];
