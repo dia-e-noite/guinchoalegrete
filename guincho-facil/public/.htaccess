@@ -1,0 +1,70 @@
+# ================================================================
+# GF · Guincho Fácil — site principal (appdoguincheiro.com)
+# Todas as regras abaixo valem SÓ para appdoguincheiro.com e www.
+# Os subdomínios central. e sistema. (apps Node.js nas pastas
+# central/ e sistema/) não são afetados.
+# ================================================================
+Options -MultiViews -Indexes
+DirectoryIndex index.html
+
+SetEnvIfNoCase Host "^(www\.)?appdoguincheiro\.com$" GF_SITE=1
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# arquivos de trabalho nunca podem ser baixados (dumps, logs, cópias)
+RewriteCond %{HTTP_HOST} ^(www\.)?appdoguincheiro\.com$ [NC]
+RewriteRule \.(sql|log|bak|old|ini|sh)$ - [F,L]
+
+# www -> sem www (o HTTPS é forçado pelo hPanel)
+RewriteCond %{HTTP_HOST} ^www\.appdoguincheiro\.com$ [NC]
+RewriteRule ^ https://appdoguincheiro.com%{REQUEST_URI} [L,R=301]
+
+# /app.html e /privacidade.html -> endereço limpo
+RewriteCond %{HTTP_HOST} ^appdoguincheiro\.com$ [NC]
+RewriteCond %{THE_REQUEST} \s/+(app|privacidade|offline|alegrete|uruguaiana|rosario-do-sul|sao-gabriel|santa-maria|bage)\.html[\s?] [NC]
+RewriteRule ^ /%1 [L,R=301]
+
+# endereço limpo -> arquivo .html (ex.: /app -> app.html)
+RewriteCond %{HTTP_HOST} ^appdoguincheiro\.com$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([A-Za-z0-9_-]+)/?$ $1.html [L]
+</IfModule>
+
+<IfModule mod_mime.c>
+AddType application/manifest+json .webmanifest
+AddType image/webp .webp
+AddType text/plain .txt
+AddDefaultCharset utf-8
+AddCharset utf-8 .html .css .js .json .webmanifest .txt .xml
+</IfModule>
+
+<IfModule mod_headers.c>
+# segurança (as mesmas que o site tinha no Vercel)
+Header always set Strict-Transport-Security "max-age=63072000" env=GF_SITE
+Header always set X-Content-Type-Options "nosniff" env=GF_SITE
+Header always set X-Frame-Options "DENY" env=GF_SITE
+Header always set Referrer-Policy "strict-origin-when-cross-origin" env=GF_SITE
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)" env=GF_SITE
+
+# cache: páginas sempre conferem; CSS/JS 1 hora; imagens e ícones 30 dias
+<FilesMatch "\.(html|webmanifest|xml|txt)$">
+Header set Cache-Control "public, max-age=0, must-revalidate" env=GF_SITE
+</FilesMatch>
+<FilesMatch "\.(css|js)$">
+Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" env=GF_SITE
+</FilesMatch>
+<FilesMatch "\.(webp|png|jpe?g|svg|ico|woff2?)$">
+Header set Cache-Control "public, max-age=2592000" env=GF_SITE
+</FilesMatch>
+# fontes auto-hospedadas: nome fixo e conteúdo que nunca muda, 1 ano
+<FilesMatch "^inter-tight-.*\.woff2$">
+Header set Cache-Control "public, max-age=31536000, immutable" env=GF_SITE
+</FilesMatch>
+# service worker nunca em cache (por último, para prevalecer)
+<FilesMatch "^sw\.js$">
+Header set Cache-Control "no-cache" env=GF_SITE
+</FilesMatch>
+</IfModule>
