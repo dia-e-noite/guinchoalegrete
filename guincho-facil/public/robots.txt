@@ -1,0 +1,25 @@
+# GF · Guincho Fácil — appdoguincheiro.com
+User-agent: *
+Allow: /
+
+# Buscadores e assistentes de IA: acesso liberado ao conteúdo público
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://appdoguincheiro.com/sitemap.xml

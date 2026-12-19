@@ -8,12 +8,20 @@
 <meta name="theme-color" content="#F8FAFC">
 <meta property="og:title" content="O seu caminhão nunca mais volta vazio · GF Guincho Fácil">
 <meta property="og:description" content="Seu retorno vazio pode virar frete. Guincheiro ajuda guincheiro.">
-<meta property="og:image" content="/assets/gf-mark.png">
+<link rel="canonical" href="https://appdoguincheiro.com/">
+<meta property="og:url" content="https://appdoguincheiro.com/">
+<meta property="og:site_name" content="GF · Guincho Fácil">
+<meta property="og:image" content="https://appdoguincheiro.com/assets/gf-mark.png">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="/assets/app-inicio-600.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="/assets/inter-tight-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/style.css">
 <style>
 :root{/* site claro, Paleta 1 (07/11/2026): branco e cinza-claro, azul só em botões e destaques */
@@ -43,7 +51,7 @@ html{scroll-behavior:smooth}
 /* antecipação de recebíveis: maior diferencial, logo abaixo do topo */
 .novo{display:inline-flex;align-items:center;gap:10px;margin:0 0 16px;padding:7px 14px 7px 7px;border-radius:999px;text-decoration:none;
   background:rgba(30,143,255,.12);border:1px solid var(--gf-accent-line);color:var(--gf-ink);font-size:14px;font-weight:600}
-.novo b{background:var(--gf-brand-blue);color:var(--gf-on-brand-blue);border-radius:999px;padding:3px 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.novo b{background:#1D4ED8;color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 .novo:hover{border-color:var(--gf-accent)}
 .menu a.dest{color:var(--gf-accent)}
 .antecipa{position:relative;overflow:hidden;background:radial-gradient(900px 420px at 85% 0%,rgba(30,143,255,.22),transparent 60%),linear-gradient(180deg,#0F172A,#1E293B)}
@@ -132,7 +140,6 @@ section h2{font-size:clamp(32px,4.6vw,56px);line-height:1.02;margin:14px 0 16px}
 .custos div:last-child{border:0}
 .custos span{color:var(--gf-muted)}.custos b{font-weight:700;text-align:right}
 /* faixa profissionais */
-.novo-ret{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--gf-brand-blue);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
 .prof{background:#fff;position:relative;overflow:hidden}
 .duas{display:grid;gap:40px;align-items:center}@media (min-width:900px){.duas{grid-template-columns:1.1fr .9fr}.duas .vitrine{justify-self:end}}
 .barras{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:14px}
@@ -187,10 +194,11 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 @media (min-width:860px){.grade2{grid-template-columns:1.1fr 1fr;gap:64px;align-items:center}.passos{grid-template-columns:repeat(3,1fr)}.tres{grid-template-columns:repeat(3,1fr)}.fixo{display:none}footer{padding-bottom:48px}}
 @media (max-width:860px){.claro .rede{opacity:.35}section{padding:72px 0}.wrap{padding:0 20px}header.top img{height:28px}.form{padding:22px 18px}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://appdoguincheiro.com/#org", "name": "GF · Guincho Fácil", "alternateName": ["Guincho Fácil", "GF", "App do Guincheiro"], "url": "https://appdoguincheiro.com/", "logo": "https://appdoguincheiro.com/assets/gf-mark.png", "email": "atendimento@appdoguincheiro.com", "telephone": "+5555997118847", "address": {"@type": "PostalAddress", "addressLocality": "Alegrete", "addressRegion": "RS", "addressCountry": "BR"}, "sameAs": ["https://instagram.com/guinchofacil.app"], "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "atendimento@appdoguincheiro.com", "availableLanguage": "pt-BR"}, "areaServed": [{"@type": "City", "name": "Alegrete"}, {"@type": "City", "name": "Uruguaiana"}, {"@type": "City", "name": "Rosário do Sul"}, {"@type": "City", "name": "São Gabriel"}, {"@type": "City", "name": "Santa Maria"}, {"@type": "City", "name": "Bagé"}]}, {"@type": "WebSite", "@id": "https://appdoguincheiro.com/#site", "url": "https://appdoguincheiro.com/", "name": "GF · Guincho Fácil", "inLanguage": "pt-BR", "publisher": {"@id": "https://appdoguincheiro.com/#org"}}, {"@type": "WebApplication", "name": "GF · Guincho Fácil", "url": "https://appdoguincheiro.com/app", "applicationCategory": "BusinessApplication", "operatingSystem": "Android, iOS (web app instalável)", "description": "Plataforma que conecta quem precisa transportar um veículo a guincheiros que já estão na rota, com antecipação de recebíveis para guincheiros.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "publisher": {"@id": "https://appdoguincheiro.com/#org"}}, {"@type": "Service", "@id": "https://appdoguincheiro.com/#servico", "name": "Transporte de veículos, reboque e guincho", "serviceType": "Transporte de veículos, reboque e guincho", "description": "Conexão entre quem precisa transportar um veículo e guincheiros que já estão na rota, na Fronteira Oeste e região central do Rio Grande do Sul.", "provider": {"@id": "https://appdoguincheiro.com/#org"}, "areaServed": [{"@type": "City", "name": "Alegrete", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}, {"@type": "City", "name": "Uruguaiana", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}, {"@type": "City", "name": "Rosário do Sul", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}, {"@type": "City", "name": "São Gabriel", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}, {"@type": "City", "name": "Santa Maria", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}, {"@type": "City", "name": "Bagé", "containedInPlace": {"@type": "State", "name": "Rio Grande do Sul"}}], "availableChannel": {"@type": "ServiceChannel", "serviceUrl": "https://appdoguincheiro.com/app", "servicePhone": "+5555997118847", "availableLanguage": "pt-BR"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL", "description": "Uso da plataforma gratuito nesta fase; o preço do transporte é acertado entre cliente e guincheiro."}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quanto custa?", "acceptedAnswer": {"@type": "Answer", "text": "Nesta fase o uso é gratuito para clientes e guincheiros."}}, {"@type": "Question", "name": "O GF fica com parte do valor?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O preço é do guincheiro e o pagamento é acertado direto entre cliente e guincheiro. O GF registra o valor combinado, mas não processa pagamentos."}}, {"@type": "Question", "name": "Como funciona a antecipação de recebíveis?", "acceptedAnswer": {"@type": "Answer", "text": "No app, em Serviços › Antecipar, você informa quanto tem a receber, de quem e quando. O GF envia o pedido à JK Invest, securitizadora parceira, que manda a proposta com a taxa. Se você aceitar e for aprovado, o dinheiro cai em até 3 horas. Vale para pessoa física, MEI e empresa, com recebíveis de seguradora, empresa, cartão ou Pix a prazo. Valores pagos por TED não entram."}}, {"@type": "Question", "name": "Como sei que o guincheiro é confiável?", "acceptedAnswer": {"@type": "Answer", "text": "Todo guincheiro passa por conferência da equipe GF antes de mandar propostas. Depois de cada serviço, o cliente avalia, e a nota aparece nas próximas propostas."}}, {"@type": "Question", "name": "Preciso baixar na loja?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Abra o app pelo celular e toque em “Instalar” (Android) ou em Compartilhar › Adicionar à Tela de Início (iPhone). Ele fica com ícone e abre em tela cheia."}}, {"@type": "Question", "name": "Onde funciona?", "acceptedAnswer": {"@type": "Answer", "text": "Começamos pela Fronteira Oeste e região central do RS: Alegrete, Uruguaiana, Rosário do Sul, São Gabriel, Santa Maria, Bagé e arredores."}}, {"@type": "Question", "name": "Meus dados ficam expostos?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Seu WhatsApp só aparece para a outra parte depois que uma proposta é aceita. Veja a política de privacidade."}}]}]}</script>
 </head>
 <body class="hv-c">
 <header class="top"><div class="wrap">
-  <a href="/"><img src="/assets/gf-mark.png" alt="GF · Guincho Fácil"></a>
+  <a href="/"><img src="/assets/gf-mark-200.webp" width="200" height="83" style="width:auto" alt="GF · Guincho Fácil"></a>
   <nav class="menu" aria-label="Seções"><a href="#plataforma">A plataforma</a><a href="#profissionais">Para motoristas</a><a href="#motoristas">Para clientes</a><a class="dest" href="#antecipe">JK Invest</a><a href="#contato">Contato</a></nav>
   <a class="cta-s" href="/app">Entrar no app</a>
 </div></header>
@@ -211,7 +219,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
         <li>Primeira versão em teste, já funcionando</li><li>Guincheiros conferidos</li><li>Antecipação em até 3 horas</li>
       </ul>
     </div>
-    <div class="cel-hero"><img src="/assets/app-inicio.jpg" alt="Tela inicial do app GF com um pedido no caminho do guincheiro"></div>
+    <div class="cel-hero"><img src="/assets/app-inicio-600.webp" width="600" height="1254" style="height:auto" fetchpriority="high" decoding="async" alt="Tela inicial do app GF com um pedido no caminho do guincheiro"></div>
   </div>
 </section>
 
@@ -297,16 +305,16 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 
 <section class="prof" id="profissionais" aria-labelledby="t3">
   <div class="wrap duas" style="position:relative"><div>
-    <span class="eyebrow">Para motoristas</span> <span class="novo-ret">Novo: Anunciar retorno</span>
+    <span class="eyebrow">Para motoristas</span>
     <h2 id="t3">Seu retorno vazio pode virar <em>frete.</em></h2>
     <p class="sub">O GF conecta quem está na estrada a quem precisa de transporte no mesmo caminho. Divulgue sua rota e veja o que cabe nela.</p>
     <ul class="barras">
-      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando, com que equipamento e até quantos km aceita desviar.</span></li>
-      <li>Veja o que está no caminho<span>Na aba No caminho, o GF lista os pedidos dentro do seu desvio. Na aba Propostas, acompanha o que você mandou.</span></li>
+      <li>Anuncie seu retorno vazio<span>De onde sai, para onde volta, quando e com que equipamento.</span></li>
+      <li>Receba pedidos de frete avulso<span>O GF lista os pedidos na sua rota e quantos km cada um desvia.</span></li>
       <li>Rode mais, perca menos km<span>Você decide o preço e aceita só o que quiser. Acerto direto com o cliente.</span></li>
     </ul>
     <p class="ex">“Saio de Santa Maria para Alegrete hoje às 14h. Plataforma livre.”</p>
-    <div class="acts" style="margin-top:26px"><a class="btn" href="/app#rotas/nova">Anunciar meu retorno</a></div>
+    <div class="acts" style="margin-top:26px"><a class="btn" href="/app">Divulgar minha rota</a></div>
   </div>
   <aside class="vitrine" aria-label="Exemplo de como o GF mostra um pedido no caminho de volta">
       <div class="cab"><span>Seu retorno hoje · 14h</span><span class="exemplo">Exemplo</span></div>
@@ -418,9 +426,10 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 </section>
 </main>
 <footer><div class="wrap">
-  <div><img src="/assets/gf-mark.png" alt="GF"><div class="tag">CONEXÕES QUE MOVEM</div></div>
+  <div><img src="/assets/gf-mark-200.webp" width="200" height="83" style="width:auto" loading="lazy" decoding="async" alt="GF"><div class="tag">CONEXÕES QUE MOVEM</div></div>
   <div>
     <nav aria-label="Rodapé"><a href="#plataforma">A plataforma</a><a href="#profissionais">Para motoristas</a><a href="#motoristas">Para clientes</a><a href="#antecipe">JK Invest</a><a href="#contato">Contato</a><a href="/privacidade">Privacidade</a></nav>
+    <nav aria-label="Cidades atendidas"><a href="/alegrete">Alegrete</a><a href="/uruguaiana">Uruguaiana</a><a href="/rosario-do-sul">Rosário do Sul</a><a href="/sao-gabriel">São Gabriel</a><a href="/santa-maria">Santa Maria</a><a href="/bage">Bagé</a></nav>
     <p>GF · Guincho Fácil · Alegrete – RS · <a href="https://instagram.com/guinchofacil.app" target="_blank" rel="noopener" style="color:inherit">@guinchofacil.app</a> · <a href="mailto:atendimento@appdoguincheiro.com" style="color:inherit">atendimento@appdoguincheiro.com</a></p>
   </div>
 </div></footer>
@@ -429,7 +438,7 @@ footer p{margin:6px 0 0;color:var(--gf-faint);font-size:13px}
 <script src="/cidades.js"></script>
 <script src="/lib.js"></script>
 <script src="/config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script>
 (function () {
   const { esc, soNum, mascaraZap, zapValido, linkZap } = window.GF;
