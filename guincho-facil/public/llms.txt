@@ -1,0 +1,21 @@
+# GF · Guincho Fácil
+
+> O GF (Guincho Fácil) é uma plataforma brasileira que conecta quem precisa transportar um veículo a guincheiros que já estão na rota. O guincheiro anuncia o caminho de volta e pega serviço no trajeto, em vez de voltar vazio. Atende a Fronteira Oeste e a região central do Rio Grande do Sul.
+
+## O que o GF faz
+- Para quem precisa mandar um veículo: diz quanto paga, guincheiros conferidos aceitam ou negociam; vistoria com fotos e assinatura na retirada e acompanhamento de cada etapa.
+- Para o guincheiro: anuncia a volta e pega frete no caminho, repassa serviços a colegas, recebe chamados urgentes.
+- Para empresas e frotas: cedem caminhão com ou sem motorista, anunciam vaga na rota e disparam chamados para a rede.
+- Antecipação de recebíveis: pelo app, o guincheiro pede a antecipação do que tem a receber (seguradora, empresa, cartão ou Pix a prazo) com a JK Invest, securitizadora parceira; dinheiro em até 3 horas após a aprovação.
+
+## Fatos rápidos
+- Preço: nesta fase o uso é gratuito para clientes e guincheiros.
+- O GF não fica com parte do valor e não processa pagamentos; o pagamento é acertado entre cliente e guincheiro.
+- Não precisa baixar em loja: é um app web instalável (Android e iPhone).
+- Onde funciona: Alegrete, Uruguaiana, Rosário do Sul, São Gabriel, Santa Maria, Bagé e arredores (RS).
+- Contato: atendimento@appdoguincheiro.com · Instagram @guinchofacil.app
+
+## Páginas
+- [Página inicial](https://appdoguincheiro.com/): o que é o GF, como funciona e dúvidas comuns
+- [App](https://appdoguincheiro.com/app): pedir transporte ou entrar como guincheiro
+- [Política de privacidade](https://appdoguincheiro.com/privacidade): como os dados são tratados (LGPD)

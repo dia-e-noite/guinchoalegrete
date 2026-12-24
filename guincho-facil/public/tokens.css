@@ -4,7 +4,6 @@
    Estrutura de nomes do Design System "Guincho Fácil"; a paleta clara dele
    foi substituída por esta. Site, app e admin usam o mesmo tema.
    Não usar aqui cores da JM Transportes. */
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap');
 
 :root, [data-tema="escuro"] {
   --gf-surface: #070f1e;        /* fundo da página */

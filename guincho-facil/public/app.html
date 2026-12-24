@@ -12,6 +12,9 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" as="font" type="font/woff2" href="/assets/inter-tight-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="canonical" href="https://appdoguincheiro.com/app">
 <link rel="stylesheet" href="/style.css">
 <style>
 html{background:#0F172A}
@@ -146,7 +149,7 @@ a.item:active{background:var(--ap-press)}
 .menu-lista:first-child{margin-top:0}
 /* início do cliente */
 .chamada{display:block;position:relative;overflow:hidden;border-radius:22px;padding:28px 22px 22px;color:#fff;text-decoration:none;min-height:250px;
-  background:#0F172A url(/assets/estrada-luz.jpg) center bottom/cover no-repeat;box-shadow:0 14px 34px rgba(5,11,22,.28)}
+  background:#0F172A url(/assets/estrada-luz.webp) center bottom/cover no-repeat;box-shadow:0 14px 34px rgba(5,11,22,.28)}
 .chamada::before{content:"";position:absolute;inset:0;background:radial-gradient(360px 220px at 100% 0,rgba(59,130,246,.45),transparent 70%),linear-gradient(180deg,#0F172A 22%,rgba(15,23,42,.5) 68%,rgba(15,23,42,.1))}
 .chamada>*{position:relative}
 .chamada h2{font-size:32px;line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:0 0 10px;max-width:14ch}
@@ -394,7 +397,7 @@ body[data-tema="escuro"] .rede-faixa{background:var(--ap-soft)}
 <script src="/cidades.js"></script>
 <script src="/lib.js"></script>
 <script src="/config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="/vistoria.js"></script>
 <script src="/despacho.js"></script>
 <script src="/extras.js"></script>

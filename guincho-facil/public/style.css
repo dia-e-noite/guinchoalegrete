@@ -1,4 +1,101 @@
-@import url('/tokens.css');
+/* Guincho Fácil — tokens de cor e forma.
+   Paleta atualizada em 30/10/2026 a partir da arte "Em breve":
+   preto-azulado, azul elétrico (#1e8fff) e azul-claro (#5aa9ff).
+   Estrutura de nomes do Design System "Guincho Fácil"; a paleta clara dele
+   foi substituída por esta. Site, app e admin usam o mesmo tema.
+   Não usar aqui cores da JM Transportes. */
+
+:root, [data-tema="escuro"] {
+  --gf-surface: #070f1e;        /* fundo da página */
+  --gf-surface-deep: #050b16;   /* topo do degradê, barras fixas */
+  --gf-surface-alt: #0a1528;    /* faixas alternadas */
+  --gf-card: #0d1a30;           /* cartões e painéis */
+  --gf-card-2: #12233f;         /* cartão em destaque / hover */
+  --gf-line: rgba(90, 169, 255, 0.16);
+  --gf-line-strong: #24406b;
+  --gf-ink: #ffffff;
+  --gf-ink-2: #d6e0ee;
+  --gf-muted: #a9b8cf;
+  --gf-faint: #8496b3;
+  --gf-accent: #5aa9ff;         /* texto de destaque: virada do título, links */
+  --gf-accent-soft: rgba(30, 143, 255, 0.12);
+  --gf-accent-line: rgba(30, 143, 255, 0.4);
+  --gf-brand-blue: #1e8fff;     /* ciano da marca: preenchimentos */
+  --gf-on-brand-blue: #04101f;
+  --gf-primary: #1e8fff;        /* botão principal */
+  --gf-primary-hover: #4aa6ff;
+  --gf-on-primary: #04101f;
+  --gf-navy: #0a1528;
+  --gf-navy-deep: #050b16;
+  --gf-on-navy: #ffffff;
+  --gf-success: #45d99a;
+  --gf-success-soft: rgba(69, 217, 154, 0.14);
+  --gf-danger: #ff8a80;
+  --gf-danger-soft: rgba(255, 138, 128, 0.14);
+  --gf-warning: #ffc561;
+  --gf-warning-soft: rgba(255, 197, 97, 0.14);
+  --gf-field: #0a1528;
+  --gf-field-line: #24406b;
+  --gf-placeholder: #7d8fac;
+  --gf-focus: #1e8fff;
+  --gf-overlay: rgba(2, 6, 14, 0.72);
+  --gf-halo-blue: 0 0 0 4px rgba(30, 143, 255, 0.25);
+  --gf-elev-sheet: 0 12px 32px rgba(3, 12, 30, 0.45);
+
+  --gf-font: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gf-radius-sm: 10px;
+  --gf-radius-md: 12px;
+  --gf-radius-lg: 14px;
+  --gf-radius-xl: 22px;
+  --gf-radius-2xl: 24px;
+  --gf-control-h: 48px;
+  color-scheme: dark;
+
+  /* nomes curtos usados em estilos inline do app */
+  --cinza: var(--gf-muted); --branco: var(--gf-ink); --placa: var(--gf-brand-blue);
+  --verde: var(--gf-success); --verm: var(--gf-danger);
+}
+
+/* Tom claro (branco e azul-claro), aprovado em 29/10/2026 para mesclar com o
+   marinho: seções claras do site e área de conteúdo do app. Topo e menu do app
+   continuam no tema escuro. */
+[data-tema="claro"] {
+  --gf-surface: #f3f7fb;
+  --gf-surface-deep: #e6eff8;
+  --gf-surface-alt: #e8f0f8;
+  --gf-card: #ffffff;
+  --gf-card-2: #f2f8fe;
+  --gf-line: #d6e1ec;
+  --gf-line-strong: #8aa3bd;
+  --gf-ink: #0f2440;
+  --gf-ink-2: #2e4561;
+  --gf-muted: #4f6681;
+  --gf-faint: #5d7088;
+  --gf-accent: #1c6aa8;
+  --gf-accent-soft: #e3f0fb;
+  --gf-accent-line: #b9d6ee;
+  --gf-brand-blue: #1e8fff;
+  --gf-on-brand-blue: #04101f;
+  --gf-primary: #1e8fff;
+  --gf-primary-hover: #4aa6ff;
+  --gf-on-primary: #04101f;
+  --gf-success: #0e7448;
+  --gf-success-soft: #e5f4ec;
+  --gf-danger: #c2362b;
+  --gf-danger-soft: #fdecea;
+  --gf-warning: #8a5300;
+  --gf-warning-soft: #fff3dc;
+  --gf-field: #f7fafd;
+  --gf-field-line: #8aa3bd;
+  --gf-placeholder: #6b7f96;
+  --gf-focus: #1c6aa8;
+  --gf-overlay: rgba(5, 11, 22, 0.5);
+  --gf-halo-blue: 0 0 0 4px rgba(28, 106, 168, 0.18);
+  --gf-elev-sheet: 0 12px 32px rgba(11, 42, 91, 0.18);
+  color-scheme: light;
+}
+
+/* ---- style ---- */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--gf-surface);color:var(--gf-ink);font:400 16px/1.55 var(--gf-font);-webkit-font-smoothing:antialiased;
