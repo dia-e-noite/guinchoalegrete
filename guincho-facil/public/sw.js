@@ -1,6 +1,6 @@
 // Service worker do GF: abre offline a casca do app e do site.
 // Dados (Supabase) nunca são guardados em cache.
-const CACHE = "gf-v38";
+const CACHE = "gf-v40";
 const SHELL = ['/', '/app', '/privacidade', '/style.css', '/tokens.css', '/fonts.css', '/assets/inter-tight-latin.woff2', '/app.js', '/vistoria.js', '/despacho.js', '/extras.js', '/financeiro.js', '/lib.js', '/cidades.js', '/config.js',
   '/manifest.webmanifest', '/assets/gf-mark.png', '/icons/icon-192.png', '/icons/icon-512.png', '/offline.html'];
 self.addEventListener('install', e => {

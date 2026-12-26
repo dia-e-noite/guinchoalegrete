@@ -1,6 +1,6 @@
 -- Teste (roda e desfaz): link de acompanhamento, código de chegada e chat.
 do $$
-declare a uuid; c uuid; pid uuid; s record; j jsonb;
+declare a uuid; c uuid; pid uuid; s record; j jsonb; n int;
 begin
   select id into a from public.gf_perfis where tipo = 'guincheiro' and aprovacao = 'aprovado' limit 1;
   select id into c from public.gf_perfis where id <> a limit 1;
@@ -16,8 +16,20 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role','authenticated')::text, true);
   j := public.gf_meu_acompanhamento(pid);
   if j->>'codigo' is not null then raise exception 'prestador viu o codigo'; end if;
-  begin perform public.gf_confirmar_chegada(pid, '0000x'); raise exception 'aceitou errado'; exception when others then if sqlerrm = 'aceitou errado' then raise; end if; end;
-  perform public.gf_confirmar_chegada(pid, s.codigo);
+  -- codigo errado nao lanca excecao: devolve ok:false e a tentativa PRECISA ficar gravada
+  if (public.gf_confirmar_chegada(pid, '0000x') ->> 'ok') <> 'false' then raise exception 'aceitou errado'; end if;
+  select tentativas into n from public.gf_pedido_segredos where pedido_id=pid;
+  if n <> 1 then raise exception 'tentativa nao contada (%)', n; end if;
+  -- esgota o limite (2a a 5a)
+  for k in 2..5 loop perform public.gf_confirmar_chegada(pid, '0000x'); end loop;
+  select tentativas into n from public.gf_pedido_segredos where pedido_id=pid;
+  if n <> 5 then raise exception 'contador parou em %', n; end if;
+  -- bloqueado: nem o codigo certo passa
+  if (public.gf_confirmar_chegada(pid, s.codigo) ->> 'bloqueado') <> 'true' then raise exception 'sem bloqueio apos 5 erros'; end if;
+  if (select chegada_confirmada_em from public.gf_pedidos where id=pid) is not null then raise exception 'confirmou mesmo bloqueado'; end if;
+  -- libera e confirma de verdade
+  update public.gf_pedido_segredos set tentativas = 0 where pedido_id = pid;
+  if (public.gf_confirmar_chegada(pid, s.codigo) ->> 'ok') <> 'true' then raise exception 'recusou codigo certo'; end if;
   if (select status from public.gf_pedidos where id=pid) <> 'no_local' then raise exception 'status'; end if;
   perform public.gf_enviar_mensagem(pid, 'Chego em 5 min');
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role','authenticated')::text, true);

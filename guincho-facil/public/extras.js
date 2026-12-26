@@ -36,7 +36,11 @@ function ligaAcompanhamento(p) {
       e.preventDefault(); const c = $('#codIn').value;
       if (c.length !== 4) { $('#codIn').focus(); return toast('O código tem 4 números.', true); }
       comBotao(f.querySelector('button'), async () => {
-        try { await rpc('gf_confirmar_chegada', { p_pedido: p.id, p_codigo: c }); toast('Chegada confirmada.'); rota(); }
+        try {
+          const r = await rpc('gf_confirmar_chegada', { p_pedido: p.id, p_codigo: c });
+          if (r && r.ok === false) { const i = $('#codIn'); if (i) { i.value = ''; i.focus(); } return toast(r.erro || 'Código incorreto.', true); }
+          toast('Chegada confirmada.'); rota();
+        }
         catch (er) { falha(er); }
       });
     };

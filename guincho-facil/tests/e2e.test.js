@@ -107,9 +107,9 @@ function backend() {
     if (url.pathname === '/rest/v1/rpc/gf_falar_com_parceiro') { db.contatos = (db.contatos || 0) + 1; return json(route, 200, { nome: 'Pedro Parceiro', whatsapp: '55999991002' }); }
     if (url.pathname === '/rest/v1/rpc/gf_meu_acompanhamento') return json(route, 200, db.acomp || null);
     if (url.pathname === '/rest/v1/rpc/gf_confirmar_chegada') {
-      if (corpo.p_codigo !== '4821') return json(route, 400, { code: 'P0001', message: 'Código incorreto. Confira com o cliente.' });
+      if (corpo.p_codigo !== '4821') { db.tentativasChegada = (db.tentativasChegada || 0) + 1; return json(route, 200, { ok: false, erro: 'Código incorreto. Confira com o cliente.', restam: 5 - db.tentativasChegada }); }
       const p = db.pedidos.find(x => x.id === corpo.p_pedido); p.status = 'no_local'; p.chegada_confirmada_em = new Date().toISOString();
-      db.acomp = { ...db.acomp, chegada_confirmada_em: p.chegada_confirmada_em }; return json(route, 200, null);
+      db.acomp = { ...db.acomp, chegada_confirmada_em: p.chegada_confirmada_em }; return json(route, 200, { ok: true });
     }
     if (url.pathname === '/rest/v1/gf_mensagens') return json(route, 200, db.mensagens || []);
     if (url.pathname === '/rest/v1/rpc/gf_enviar_mensagem') {
