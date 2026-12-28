@@ -27,3 +27,32 @@ jobs:
 
       - name: Executar npm test
         run: npm test
+
+      - name: Executar testes do Guincho Facil (lib)
+        run: node --test guincho-facil/tests/lib.test.js
+
+  e2e:
+    name: Guincho Facil - navegador (e2e)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: guincho-facil/package-lock.json
+
+      - name: Instalar dependencias do Guincho Facil
+        run: npm ci
+        working-directory: guincho-facil
+
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: guincho-facil
+
+      - name: Executar testes de navegador
+        run: npm run test:e2e
+        working-directory: guincho-facil

@@ -166,7 +166,7 @@ test.after(async () => { await navegador?.close(); servidor?.close(); });
 
 async function abrir(api) {
   const ctx = await navegador.newContext({ ...devices['iPhone 13'], locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: 'block' });
-  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/*', route => {
+  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/*', route => {
     const nome = path.basename(new URL(route.request().url()).pathname).replace('supabase.min.js', 'supabase.js');
     route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(UMD, nome)) });
   });
@@ -325,6 +325,7 @@ test('app guincheiro: validação de placa e cadastro em análise', async () => 
   assert.match(await page.locator('.aviso.am').innerText(), /Em análise/);
   assert.match(await page.locator('.barra-prog').getAttribute('aria-label'), /80%/);
   assert.equal(await page.locator('#nav a').count(), 6);
+  assert.equal(await page.locator('#nav a[data-r=ganhos]').count(), 1, 'Ganhos na navegação do guincheiro');
   await foto(page, '8-guincheiro-analise');
   await page.locator('#nav a[data-r=buscar]').click();
   await page.locator('.aviso.am').waitFor();
@@ -582,7 +583,9 @@ test('atendimento: código de chegada, chat e conta "vale a pena?"', async () =>
 
 test('financeiro: nova OS, resumo do mês e marcar como pago', async () => {
   const api = backend(); const { ctx, page, erros } = await abrir(api);
-  const agora = new Date().toISOString(), hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  // O navegador do teste roda em America/Sao_Paulo (linha do newContext); o dia tem de ser o mesmo lá,
+  // senao entre 00h e 03h UTC o Node ja virou o dia e a tela nao, e o card "Hoje" perde a OS semeada aqui.
+  const agora = new Date().toISOString(), hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   api.db.perfil = { id: UID, tipo: 'guincheiro', nome: 'João Guincho', cidade: 'Santa Maria', whatsapp: '55999990002', equipamento: 'Plataforma',
     raio_km: 150, placa: 'ABC1D23', aprovacao: 'aprovado', disponivel: true, is_admin: false, criado_em: agora };
   api.db.os = [{ id: 'os0', numero: 1, guincheiro_id: UID, pedido_id: 'p1', data: hoje, cliente: 'Carla Cliente', pagador_tipo: 'particular', origem: 'Santa Maria',

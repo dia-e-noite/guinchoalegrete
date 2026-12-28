@@ -14,7 +14,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   const b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'pt-BR', serviceWorkers: 'block', viewport: { width: 390, height: 815 } });
   const api = backend();
-  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(UMD, 'supabase.js')) }));
+  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(UMD, 'supabase.js')) }));
   await ctx.route(SB + '/**', api.trata);
   await ctx.route(/unpkg\.com|openstreetmap/, r => r.abort());
   const agora = new Date().toISOString(), OUTRO = '44444444-4444-4444-8444-444444444444';

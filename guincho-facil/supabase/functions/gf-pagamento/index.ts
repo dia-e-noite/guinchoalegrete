@@ -7,7 +7,7 @@
 // CORS: só os endereços de ORIGENS. Para liberar um domínio de pré-visualização da Vercel, ponha o
 // endereço exato (https://...vercel.app, sem barra no fim) no segredo ORIGENS_EXTRA, separando por vírgula.
 // A função confere o login ela mesma (auth.getUser), por isso é publicada com verify_jwt desligado.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 const ORIGENS = ['https://appdoguincheiro.com', 'https://www.appdoguincheiro.com', 'http://localhost:5173', 'http://localhost:4173']
   .concat((Deno.env.get('ORIGENS_EXTRA') || '').split(',').map((o) => o.trim()).filter(Boolean));
